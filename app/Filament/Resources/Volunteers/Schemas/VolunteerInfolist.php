@@ -23,7 +23,7 @@ class VolunteerInfolist
     {
         return $schema
             ->components([
-                Section::make()
+                Section::make()->columnSpanFull()
                     ->columns(3)
                     ->schema([
                         TextEntry::make('full_name')->label('Name'),
@@ -37,7 +37,7 @@ class VolunteerInfolist
                         TextEntry::make('last_checked_in_at')->label('Last check-in')->dateTime()->placeholder('Never'),
                         TextEntry::make('comment')->placeholder('-')->columnSpanFull(),
                     ]),
-                Section::make('Totals')
+                Section::make('Totals')->columnSpanFull()
                     ->columns(4)
                     ->schema([
                         TextEntry::make('hours_12_months')->label('Hours, last 12 months')

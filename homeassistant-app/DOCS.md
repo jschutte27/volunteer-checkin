@@ -22,6 +22,7 @@
 1. Google Cloud Console → **APIs & Services → Credentials → Create OAuth client ID** → **Web application**.
 2. Authorised redirect URI: `<Public URL>/auth/google/callback`.
 3. Copy the client ID and secret into the configuration and restart the app.
+4. **OAuth consent screen:** volunteers use ordinary Google accounts (gmail.com and others), so set the app's audience to **External** and **publish** it ("In production"). While it's in "Testing", only the test users you list can sign in. The app asks only for basic profile and email, so publishing doesn't need Google's verification review.
 
 ### Database choices
 
@@ -37,6 +38,10 @@ The app listens on port **8080** (change the host port under *Network*).
 
 - Locally: `http://<home-assistant-ip>:8080/kiosk` and `/admin`.
 - From the internet: point your tunnel or reverse proxy (for example the Cloudflared app) at `http://<home-assistant-ip>:8080`, and set *Public URL* to the public `https://` address. Sign-in cookies are marked secure when the Public URL is `https://`, so use that address (not the local IP) to sign in.
+
+## Volunteers checking in on their phone
+
+Volunteers open `<Public URL>/me` (or just the Public URL) on their phone and sign in with Google. The email on their volunteer record must match their Google account. Family members can share one email; they choose who is checking in. Turn this off under **Settings → Check-in settings** in the admin panel.
 
 ## Kiosk setup
 

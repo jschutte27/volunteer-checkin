@@ -55,7 +55,7 @@ class BrandingSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Logo')
+                Section::make('Logo')->columnSpanFull()
                     ->description('Shown at the top of the kiosk and the admin panel. PNG, JPG, WebP or GIF, up to 1 MB. A wide logo with a transparent or white background works best.')
                     ->schema([
                         Text::make(fn () => $branding->hasLogo()
@@ -73,12 +73,12 @@ class BrandingSettings extends Page
                             ->label('Remove the current logo')
                             ->visible($branding->hasLogo()),
                     ]),
-                Section::make('Text')
+                Section::make('Text')->columnSpanFull()
                     ->schema([
                         TextInput::make('title')->required()->maxLength(80),
                         TextInput::make('tagline')->maxLength(120)->helperText('Leave empty to hide it.'),
                     ]),
-                Section::make('Colour')
+                Section::make('Colour')->columnSpanFull()
                     ->description('Used for the kiosk header and buttons, and for buttons and links in the admin panel. Text on top of it switches between white and dark automatically.')
                     ->schema([
                         ColorPicker::make('color')

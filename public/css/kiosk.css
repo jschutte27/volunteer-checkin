@@ -91,3 +91,8 @@ h1 { font-size: 2.1rem; margin: 0 0 20px; }
     .brand-logo { height: 44px; }
 }
 .pair-link { color: var(--primary); word-break: break-all; -webkit-user-select: all; user-select: all; }
+
+/* Volunteer's own phone */
+.self-service .kiosk-header form { margin: 0; }
+.self-service-stats { margin-top: 28px; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

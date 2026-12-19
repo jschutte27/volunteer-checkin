@@ -131,14 +131,14 @@ class ReportService
 
         return $this->csv("visits-{$period->fileSuffix()}.csv", [
             'Visit ID', 'Volunteer ID', 'First name', 'Last name', 'Ministry', 'Checked in', 'Checked out',
-            'Hours', 'Checked out by', 'Passed screening', 'Kiosk', 'Comment',
+            'Hours', 'Checked in via', 'Checked out by', 'Passed screening', 'Kiosk', 'Comment',
         ], function () use ($query) {
             foreach ($query->lazyById(500) as $v) {
                 yield [
                     $v->id, $v->volunteer_id, $v->volunteer?->first_name, $v->volunteer?->last_name,
                     $v->ministry?->name, $v->checked_in_at?->format('Y-m-d H:i'), $v->checked_out_at?->format('Y-m-d H:i'),
                     $v->duration_minutes !== null ? round($v->duration_minutes / 60, 2) : null,
-                    $v->checkout_method, $v->passed_screening ? 'Yes' : 'No', $v->kiosk?->name, $v->comment,
+                    $v->check_in_method, $v->checkout_method, $v->passed_screening ? 'Yes' : 'No', $v->kiosk?->name, $v->comment,
                 ];
             }
         });

@@ -169,6 +169,15 @@ Gotchas found:
 - HA app: `repository.yaml`, `homeassistant-app/`, `docker/ha/`. Tested locally with a simulated `/data/options.json` (SQLite and external MariaDB). The `mariadb_addon` mode, which uses the Supervisor services API, can only be tested inside Home Assistant.
 - How config reaches the app: dev = bind-mounted `.env` file; prod image = env vars; HA = options.json converted to env vars at start.
 
+## Status (2026-12-21): volunteer self check-in
+
+- Volunteers sign in with Google at `/me` (on their own phone) and check in/out. They're matched by the email on their active volunteer record (case-insensitive, Google-verified). One email can belong to several volunteers, who then pick who is checking in.
+- Kept separate from admin auth: `app/Support/VolunteerSession.php` (session plus an encrypted 60-day remember cookie, re-checked against the DB on every request). `/` sends paired kiosks to `/kiosk` and everyone else to `/me`.
+- The kiosk and the phone share the check-in steps: `app/Livewire/Concerns/CheckInFlow.php` and `resources/views/livewire/partials/check-in-steps.blade.php`.
+- `visits.check_in_method`: kiosk | self | admin. `checkout_method` gains `self`.
+- Toggle: Check-in settings → "Let volunteers check in on their own phone" (default on).
+- The Google OAuth consent screen must be External and published for volunteers' personal accounts.
+
 ## Next steps
 
 1. Create the Google OAuth client and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then try a real admin login.

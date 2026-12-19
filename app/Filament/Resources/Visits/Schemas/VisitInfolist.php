@@ -14,17 +14,18 @@ class VisitInfolist
     {
         return $schema
             ->components([
-                Section::make()->columns(3)->schema([
+                Section::make()->columnSpanFull()->columns(3)->schema([
                     TextEntry::make('volunteer.full_name')->label('Volunteer'),
                     TextEntry::make('ministry.name')->label('Ministry')->placeholder('-'),
                     TextEntry::make('kiosk.name')->label('Kiosk')->placeholder('Admin entry'),
                     TextEntry::make('checked_in_at')->dateTime(),
                     TextEntry::make('checked_out_at')->dateTime()->placeholder('Still here'),
-                    TextEntry::make('checkout_method')->placeholder('-'),
+                    TextEntry::make('check_in_method')->label('Checked in via')->placeholder('-'),
+                    TextEntry::make('checkout_method')->label('Checked out by')->placeholder('-'),
                     IconEntry::make('passed_screening')->boolean(),
                     TextEntry::make('comment')->placeholder('-')->columnSpanFull(),
                 ]),
-                Section::make('Screening answers')
+                Section::make('Screening answers')->columnSpanFull()
                     ->visible(fn ($record) => $record->answers()->exists())
                     ->schema([
                         RepeatableEntry::make('answers')->hiddenLabel()->columns(3)->schema([

@@ -5,10 +5,17 @@ use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Kiosk\ApprovePairingController;
 use App\Http\Controllers\Kiosk\PairingController;
 use App\Http\Middleware\EnsureKiosk;
+use App\Http\Middleware\EnsureVolunteer;
+use App\Livewire\VolunteerScreen;
+use App\Models\Kiosk;
+use App\Support\VolunteerSession;
 use App\Livewire\KioskScreen;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/kiosk');
+// Paired kiosks go to the kiosk; everyone else (volunteers' phones) to self check-in.
+Route::get('/', fn () => Kiosk::findByToken(request()->cookie(config('checkin.kiosk.cookie')))
+    ? redirect()->route('kiosk')
+    : redirect()->route('volunteer'));
 
 // Public: the configured logo (shown on the kiosk before pairing, and on the admin sign-in page).
 Route::get('/branding/logo', [BrandingController::class, 'logo'])->name('branding.logo');
@@ -16,6 +23,20 @@ Route::get('/branding/logo', [BrandingController::class, 'logo'])->name('brandin
 // Admin sign-in (Google only).
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+
+// Volunteer self check-in on their own phone (Google sign-in, separate from admin).
+Route::get('/auth/google/volunteer', [GoogleAuthController::class, 'redirectVolunteer'])->name('auth.google.volunteer');
+Route::get('/me/sign-in', fn () => app(VolunteerSession::class)->check()
+    ? redirect()->route('volunteer')
+    : view('volunteer.sign-in'))->name('volunteer.sign-in');
+Route::post('/me/sign-out', function () {
+    app(VolunteerSession::class)->logout();
+
+    return redirect()->route('volunteer.sign-in');
+})->name('volunteer.sign-out');
+Route::livewire('/me', VolunteerScreen::class)
+    ->middleware(EnsureVolunteer::class)
+    ->name('volunteer');
 
 // Kiosk: QR pairing for unpaired devices.
 Route::get('/kiosk/pair', [PairingController::class, 'show'])->name('kiosk.pair');

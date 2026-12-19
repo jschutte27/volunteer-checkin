@@ -10,14 +10,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'volunteer_id', 'ministry_id', 'kiosk_id', 'checked_in_at', 'checked_out_at', 'duration_minutes',
+    'volunteer_id', 'ministry_id', 'kiosk_id', 'check_in_method', 'checked_in_at', 'checked_out_at', 'duration_minutes',
     'checkout_method', 'passed_screening', 'comment', 'legacy_id',
 ])]
 class Visit extends Model
 {
     use HasFactory;
 
+    public const CHECKIN_KIOSK = 'kiosk';
+    public const CHECKIN_SELF = 'self';
+    public const CHECKIN_ADMIN = 'admin';
+
     public const CHECKOUT_KIOSK = 'kiosk';
+    public const CHECKOUT_SELF = 'self';
     public const CHECKOUT_ADMIN = 'admin';
     public const CHECKOUT_AUTO = 'auto';
     public const CHECKOUT_SCREENING = 'screening';

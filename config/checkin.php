@@ -17,6 +17,9 @@ return [
     // Minutes credited to a visit closed by auto check-out (its real end time is unknown).
     'auto_checkout_credit_minutes' => (int) env('CHECKIN_AUTO_CHECKOUT_CREDIT_MINUTES', 60),
 
+    // Volunteers may sign in with Google on their own phone (/me) to check in/out.
+    'self_check_in_enabled' => (bool) env('CHECKIN_SELF_CHECK_IN_ENABLED', true),
+
     'kiosk' => [
         'cookie' => 'kiosk_device',
         'token_ttl_days' => (int) env('KIOSK_TOKEN_TTL_DAYS', 30),

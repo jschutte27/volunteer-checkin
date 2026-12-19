@@ -15,12 +15,13 @@ class VolunteerForm
     {
         return $schema
             ->components([
-                Section::make('Volunteer')
+                Section::make('Volunteer')->columnSpanFull()
                     ->columns(2)
                     ->schema([
                         TextInput::make('first_name')->required()->maxLength(255),
                         TextInput::make('last_name')->required()->maxLength(255),
-                        TextInput::make('email')->label('Email address')->email()->maxLength(255),
+                        TextInput::make('email')->label('Email address')->email()->maxLength(255)
+                            ->helperText('The Google account they use to check in on their own phone. Family members may share one.'),
                         TextInput::make('cell_phone')->tel()->maxLength(50),
                         TextInput::make('home_phone')->tel()->maxLength(50),
                         TextInput::make('badge_code')

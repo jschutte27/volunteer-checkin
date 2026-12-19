@@ -27,6 +27,19 @@ class Volunteer extends Model
         ];
     }
 
+    /** Stored lower-case so Google sign-in can match it exactly. */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => filled($value) ? strtolower(trim($value)) : null);
+    }
+
+    /** @return \Illuminate\Support\Collection<int, int> ids of active volunteers using this email */
+    public static function idsForEmail(string $email): \Illuminate\Support\Collection
+    {
+        // lower() as well, in case older or imported rows weren't normalised.
+        return self::active()->whereRaw('lower(email) = ?', [strtolower(trim($email))])->orderBy('first_name')->pluck('id');
+    }
+
     protected function fullName(): Attribute
     {
         return Attribute::get(fn () => trim("{$this->first_name} {$this->last_name}"));

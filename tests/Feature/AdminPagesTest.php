@@ -213,4 +213,17 @@ class AdminPagesTest extends TestCase
 
         $this->assertSame('Office', Ministry::where('name', 'Front Desk')->value('category'));
     }
+
+    public function test_form_and_detail_sections_span_the_full_width(): void
+    {
+        // Resource forms are a 2-column grid; a Section must span both columns
+        // or every field gets squeezed into half the page.
+        foreach (glob(app_path('Filament/{Resources/*/Schemas,Pages}/*.php'), GLOB_BRACE) as $file) {
+            preg_match_all('/Section::make\([^)]*\)(?:\s*->\w+\([^;]*?\))*?/s', file_get_contents($file), $m, PREG_OFFSET_CAPTURE);
+            foreach ($m[0] as [$match, $offset]) {
+                $chain = substr(file_get_contents($file), $offset, 400);
+                $this->assertStringContainsString('columnSpanFull()', strtok($chain, ';') ?: $chain, basename($file).': '.$match);
+            }
+        }
+    }
 }

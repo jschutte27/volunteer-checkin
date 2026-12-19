@@ -3,6 +3,7 @@
 A web replacement for the Love INC Volunteer Check-In desktop app (VB.NET + SQL Server).
 
 - **Kiosk** (`/kiosk`): volunteers scan a badge or type their name, choose the ministry they're serving in, answer any screening questions, and check in. The same flow checks them out.
+- **Volunteer self check-in** (`/me`): volunteers sign in with Google on their own phone, using the email on their volunteer record, and check in or out. Several volunteers can share one email (a family); they pick who is checking in. This can be turned off under Check-in settings.
 - **Admin** (`/admin`): Who is here, check-in history, volunteers, ministries, screening questions, the kiosk announcement, and paired kiosks. Sign-in is Google only, limited to an allow-list.
 - **Kiosk pairing:** a new kiosk shows a QR code. An admin scans it on a phone, signs in, types the 6-character code shown on the kiosk and approves the device. The kiosk then gets a long-lived device cookie that only works for the kiosk screens, and admins can revoke it.
 
@@ -39,6 +40,9 @@ Demo badges: `V0001` (Jane Doe) and `V0002` (John Smith).
 2. Under **Authorised redirect URIs**, add `https://<your-host>/auth/google/callback`. For local use also add `http://localhost:8080/auth/google/callback`.
 3. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 4. List the admin accounts in `ADMIN_EMAILS`, comma-separated. Access is checked on every request, so removing an address takes effect immediately.
+5. **OAuth consent screen:** volunteers use ordinary Google accounts (gmail.com and others), so set the app's audience to **External** and **publish** it ("In production"). While it's in "Testing", only the test users you list can sign in. The app asks only for basic profile and email, so publishing doesn't need Google's verification review.
+
+Admins and volunteers use the same Google client. A volunteer sign-in never grants admin access; admin access comes only from `ADMIN_EMAILS`.
 
 ## Production
 

@@ -1,3 +1,4 @@
+@inject('branding', 'App\Support\Branding')
 <div class="brand">
     @if ($branding->hasLogo())
         <img class="brand-logo" src="{{ $branding->logoUrl() }}" alt="">

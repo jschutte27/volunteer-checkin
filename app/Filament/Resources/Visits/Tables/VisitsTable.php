@@ -40,11 +40,22 @@ class VisitsTable
                         $minutes = $record->checked_in_at->diffInMinutes($record->checked_out_at ?? now());
                         return sprintf('%d:%02d', intdiv((int) $minutes, 60), (int) $minutes % 60);
                     }),
+                TextColumn::make('check_in_method')->label('In via')->badge()->placeholder('-')->toggleable()
+                    ->formatStateUsing(fn (?string $state) => [
+                        Visit::CHECKIN_KIOSK => 'Kiosk',
+                        Visit::CHECKIN_SELF => 'Phone',
+                        Visit::CHECKIN_ADMIN => 'Admin',
+                    ][$state] ?? $state),
                 TextColumn::make('checkout_method')->label('Out by')->badge()->placeholder('-')->toggleable(),
                 IconColumn::make('passed_screening')->label('Screening')->boolean()->toggleable(),
                 TextColumn::make('kiosk.name')->label('Kiosk')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SelectFilter::make('check_in_method')->label('Checked in via')->options([
+                    Visit::CHECKIN_KIOSK => 'Kiosk',
+                    Visit::CHECKIN_SELF => 'Phone',
+                    Visit::CHECKIN_ADMIN => 'Admin',
+                ]),
                 SelectFilter::make('ministry')->label('Ministry')->relationship('ministry', 'name')->searchable()->preload(),
                 Filter::make('date')
                     ->schema([

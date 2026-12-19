@@ -25,6 +25,7 @@ class CheckInSettings
      * On/off switches: key => [config path, label, help, section]
      */
     public const TOGGLES = [
+        'self_check_in_enabled' => ['checkin.self_check_in_enabled', 'Let volunteers check in on their own phone', 'Volunteers sign in at /me with the Google account matching the email on their volunteer record.', 'self'],
         'kiosk_tones_enabled' => ['checkin.kiosk.audio.tones_enabled', 'Play a tone', 'A short chime after check-in or check-out (a lower one if screening fails).', 'audio'],
         'kiosk_speech_enabled' => ['checkin.kiosk.audio.speech_enabled', 'Read the result out loud', "Uses the kiosk browser's built-in text-to-speech. The voice depends on the device.", 'audio'],
     ];

@@ -27,7 +27,7 @@ class CheckInService
      *
      * @param  array<int, bool>  $answers
      */
-    public function checkIn(Volunteer $volunteer, Ministry $ministry, array $answers = [], ?Kiosk $kiosk = null): CheckInResult
+    public function checkIn(Volunteer $volunteer, Ministry $ministry, array $answers = [], ?Kiosk $kiosk = null, string $method = Visit::CHECKIN_KIOSK): CheckInResult
     {
         if (! $volunteer->active) {
             throw new InvalidArgumentException('Volunteer is not active.');
@@ -43,10 +43,10 @@ class CheckInService
             throw new InvalidArgumentException('Every screening question must be answered.');
         }
 
-        return DB::transaction(function () use ($volunteer, $ministry, $answers, $kiosk, $questions) {
+        return DB::transaction(function () use ($volunteer, $ministry, $answers, $kiosk, $questions, $method) {
             // One open visit per volunteer: close any stale one before opening a new one.
             Visit::where('volunteer_id', $volunteer->id)->open()->lockForUpdate()->get()
-                ->each(fn (Visit $v) => $this->close($v, Visit::CHECKOUT_KIOSK));
+                ->each(fn (Visit $v) => $this->close($v, $method === Visit::CHECKIN_SELF ? Visit::CHECKOUT_SELF : Visit::CHECKOUT_KIOSK));
 
             $failed = $questions->filter(fn (ScreeningQuestion $q) => (bool) $answers[$q->id] !== $q->expected_answer);
             $now = now();
@@ -55,6 +55,7 @@ class CheckInService
                 'volunteer_id' => $volunteer->id,
                 'ministry_id' => $ministry->id,
                 'kiosk_id' => $kiosk?->id,
+                'check_in_method' => $method,
                 'checked_in_at' => $now,
                 'passed_screening' => $failed->isEmpty(),
                 'checked_out_at' => $failed->isEmpty() ? null : $now,

@@ -30,6 +30,7 @@ class VisitForm
                 Select::make('checkout_method')
                     ->options([
                         Visit::CHECKOUT_KIOSK => 'Kiosk',
+                        Visit::CHECKOUT_SELF => 'Phone',
                         Visit::CHECKOUT_ADMIN => 'Admin',
                         Visit::CHECKOUT_AUTO => 'Auto',
                         Visit::CHECKOUT_SCREENING => 'Failed screening',
