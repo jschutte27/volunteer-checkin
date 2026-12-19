@@ -100,8 +100,32 @@ class CheckInServiceTest extends TestCase
 
         $this->assertSame(1, $count);
         $this->assertSame(Visit::CHECKOUT_AUTO, $old->fresh()->checkout_method);
+        // Closed at check-in + the configured credit, not at "now".
+        $this->assertSame(60, $old->fresh()->duration_minutes);
         $this->assertTrue($recent->fresh()->isOpen());
         $this->assertDatabaseHas('auto_checkout_runs', ['triggered_by' => 'test', 'closed_count' => 1]);
+    }
+
+    public function test_auto_check_out_uses_settings_from_the_database(): void
+    {
+        app(\App\Support\CheckInSettings::class)->set('auto_checkout_minutes', 60);
+        app(\App\Support\CheckInSettings::class)->set('auto_checkout_credit_minutes', 15);
+        $visit = Visit::create(['volunteer_id' => Volunteer::factory()->create()->id, 'checked_in_at' => now()->subMinutes(90)]);
+
+        $this->assertSame(1, $this->service->autoCheckOut('test'));
+        $this->assertSame(15, $visit->fresh()->duration_minutes);
+    }
+
+    public function test_duration_is_stored_when_times_change(): void
+    {
+        $visit = Visit::create(['volunteer_id' => Volunteer::factory()->create()->id, 'checked_in_at' => now()->subMinutes(150)]);
+        $this->assertNull($visit->duration_minutes);
+
+        $visit->update(['checked_out_at' => now()]);
+        $this->assertSame(150, $visit->fresh()->duration_minutes);
+
+        $visit->update(['checked_in_at' => now()->subMinutes(30)]);
+        $this->assertSame(30, $visit->fresh()->duration_minutes);
     }
 
     public function test_suggested_ministries_put_the_volunteers_own_picks_first(): void

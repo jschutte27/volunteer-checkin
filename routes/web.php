@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Kiosk\ApprovePairingController;
 use App\Http\Controllers\Kiosk\PairingController;
 use App\Http\Middleware\EnsureKiosk;
@@ -8,6 +9,9 @@ use App\Livewire\KioskScreen;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/kiosk');
+
+// Public: the configured logo (shown on the kiosk before pairing, and on the admin sign-in page).
+Route::get('/branding/logo', [BrandingController::class, 'logo'])->name('branding.logo');
 
 // Admin sign-in (Google only).
 Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');

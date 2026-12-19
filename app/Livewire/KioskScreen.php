@@ -18,7 +18,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * The kiosk wizard: find volunteer -> (check out) or (area -> questions -> done).
+ * The kiosk wizard: find volunteer -> (check out) or (ministry -> questions -> done).
  */
 #[Layout('layouts::kiosk')]
 #[Title('Volunteer Check-In')]
@@ -26,7 +26,7 @@ class KioskScreen extends Component
 {
     public const STEP_START = 'start';
     public const STEP_CHECKOUT = 'checkout';
-    public const STEP_AREA = 'area';
+    public const STEP_MINISTRY = 'ministry';
     public const STEP_QUESTIONS = 'questions';
     public const STEP_DONE = 'done';
 
@@ -113,7 +113,7 @@ class KioskScreen extends Component
         $this->answers = [];
         $this->ministryId = null;
 
-        $this->step = $volunteer->openVisit ? self::STEP_CHECKOUT : self::STEP_AREA;
+        $this->step = $volunteer->openVisit ? self::STEP_CHECKOUT : self::STEP_MINISTRY;
     }
 
     #[Computed]
@@ -134,7 +134,7 @@ class KioskScreen extends Component
         $this->finish('success', 'Checked out', "Thanks for serving today, {$this->volunteer->first_name}!");
     }
 
-    // ---- Step 2: area ------------------------------------------------
+    // ---- Step 2: ministry ------------------------------------------------
 
     #[Computed]
     public function suggestedMinistries(): Collection
@@ -219,7 +219,7 @@ class KioskScreen extends Component
     public function back(): void
     {
         $this->step = match ($this->step) {
-            self::STEP_QUESTIONS => self::STEP_AREA,
+            self::STEP_QUESTIONS => self::STEP_MINISTRY,
             default => self::STEP_START,
         };
 
@@ -246,7 +246,7 @@ class KioskScreen extends Component
         return view('livewire.kiosk-screen', [
             'announcement' => $this->step === self::STEP_START ? Announcement::current() : null,
             'kioskName' => $this->kiosk?->name,
-            'idleSeconds' => config('checkin.kiosk.idle_reset_seconds'),
+            'idleSeconds' => app(\App\Support\CheckInSettings::class)->kioskIdleResetSeconds(),
         ]);
     }
 }

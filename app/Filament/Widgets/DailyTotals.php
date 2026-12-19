@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Filament\Resources\Visits\VisitResource;
+use App\Filament\Widgets\Concerns\UsesReportPeriod;
+use App\Services\ReportService;
+use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
+
+class DailyTotals extends TableWidget
+{
+    use UsesReportPeriod;
+
+    protected static ?int $sort = 5;
+
+    protected int|string|array $columnSpan = 1;
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->heading('By day')
+            ->records(fn () => app(ReportService::class)->daily($this->period()))
+            ->paginated([10, 25, 50])
+            ->columns([
+                TextColumn::make('day')->label('Date')
+                    ->formatStateUsing(fn ($state) => CarbonImmutable::parse($state)->format('D, M j, Y')),
+                TextColumn::make('minutes')->label('Hours')
+                    ->formatStateUsing(fn ($state) => self::hours((int) $state)),
+                TextColumn::make('visits')->label('Visits'),
+                TextColumn::make('volunteers')->label('Volunteers'),
+            ])
+            ->recordUrl(fn (array $record) => VisitResource::getUrl('index', [
+                'tab' => 'all',
+                'filters' => ['date' => ['from' => $record['day'], 'until' => $record['day']]],
+            ]))
+            ->headerActions([
+                Action::make('csv')
+                    ->label('CSV')
+                    ->icon(Heroicon::OutlinedArrowDownTray)
+                    ->color('gray')
+                    ->action(fn () => app(ReportService::class)->dailyCsv($this->period())),
+            ]);
+    }
+}

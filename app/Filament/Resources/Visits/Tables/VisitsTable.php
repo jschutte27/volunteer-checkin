@@ -32,7 +32,7 @@ class VisitsTable
                     ->formatStateUsing(fn (Visit $record) => $record->volunteer?->full_name)
                     ->searchable(['first_name', 'last_name'])
                     ->sortable(),
-                TextColumn::make('ministry.name')->label('Area')->sortable()->placeholder('-'),
+                TextColumn::make('ministry.name')->label('Ministry')->sortable()->placeholder('-'),
                 TextColumn::make('checked_in_at')->dateTime('M j, g:i A')->sortable(),
                 TextColumn::make('checked_out_at')->dateTime('M j, g:i A')->sortable()->placeholder('Here now'),
                 TextColumn::make('duration')
@@ -45,7 +45,7 @@ class VisitsTable
                 TextColumn::make('kiosk.name')->label('Kiosk')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('ministry')->label('Area')->relationship('ministry', 'name')->searchable()->preload(),
+                SelectFilter::make('ministry')->label('Ministry')->relationship('ministry', 'name')->searchable()->preload(),
                 Filter::make('date')
                     ->schema([
                         DatePicker::make('from'),

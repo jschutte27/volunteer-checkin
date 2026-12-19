@@ -9,12 +9,15 @@ use App\Models\ScreeningQuestion;
 use App\Models\Visit;
 use App\Models\Volunteer;
 use App\Support\CheckInResult;
+use App\Support\CheckInSettings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class CheckInService
 {
+    public function __construct(private CheckInSettings $settings) {}
+
     /**
      * Check a volunteer in. Answers are keyed by screening question ID.
      *
@@ -87,18 +90,29 @@ class CheckInService
 
     /**
      * Close every visit open for longer than the configured limit (legacy /AUTOCHECK).
+     *
+     * The real leaving time is unknown, so the visit is closed at check-in time
+     * plus a configured credit (seslogin does the same with one hour). Admins can
+     * correct the time afterwards.
      */
     public function autoCheckOut(string $triggeredBy, ?int $olderThanMinutes = null): int
     {
-        $minutes = $olderThanMinutes ?? config('checkin.auto_checkout_minutes');
+        $minutes = $olderThanMinutes ?? $this->settings->autoCheckoutMinutes();
+        $credit = $this->settings->autoCheckoutCreditMinutes();
+        $count = 0;
 
-        $count = Visit::open()
+        Visit::open()
             ->where('checked_in_at', '<', now()->subMinutes($minutes))
-            ->update([
-                'checked_out_at' => now(),
-                'checkout_method' => Visit::CHECKOUT_AUTO,
-                'updated_at' => now(),
-            ]);
+            ->chunkById(200, function ($visits) use ($credit, &$count) {
+                foreach ($visits as $visit) {
+                    $out = $visit->checked_in_at->copy()->addMinutes($credit);
+                    $visit->forceFill([
+                        'checked_out_at' => $out->isFuture() ? now() : $out,
+                        'checkout_method' => Visit::CHECKOUT_AUTO,
+                    ])->save();
+                    $count++;
+                }
+            });
 
         AutoCheckoutRun::create(['triggered_by' => $triggeredBy, 'closed_count' => $count]);
 

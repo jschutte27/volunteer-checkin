@@ -6,6 +6,7 @@ use App\Filament\Resources\Volunteers\Pages\CreateVolunteer;
 use App\Filament\Resources\Volunteers\Pages\EditVolunteer;
 use App\Filament\Resources\Volunteers\Pages\ListVolunteers;
 use App\Filament\Resources\Volunteers\Pages\ViewVolunteer;
+use App\Filament\Resources\Volunteers\RelationManagers\VisitsRelationManager;
 use App\Filament\Resources\Volunteers\Schemas\VolunteerForm;
 use App\Filament\Resources\Volunteers\Schemas\VolunteerInfolist;
 use App\Filament\Resources\Volunteers\Tables\VolunteersTable;
@@ -46,7 +47,7 @@ class VolunteerResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            VisitsRelationManager::class,
         ];
     }
 

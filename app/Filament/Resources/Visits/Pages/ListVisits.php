@@ -37,7 +37,7 @@ class ListVisits extends ListRecords
                 ->color('gray')
                 ->requiresConfirmation()
                 ->modalDescription(fn () => 'Checks out everyone who has been here longer than '
-                    .config('checkin.auto_checkout_minutes').' minutes.')
+                    .app(\App\Support\CheckInSettings::class)->autoCheckoutMinutes().' minutes.')
                 ->action(function () {
                     $count = app(CheckInService::class)->autoCheckOut('admin:'.auth()->user()->email);
                     Notification::make()->title("Checked out {$count} visit(s)")->success()->send();

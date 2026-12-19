@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'volunteer_id', 'ministry_id', 'kiosk_id', 'checked_in_at', 'checked_out_at',
+    'volunteer_id', 'ministry_id', 'kiosk_id', 'checked_in_at', 'checked_out_at', 'duration_minutes',
     'checkout_method', 'passed_screening', 'comment', 'legacy_id',
 ])]
 class Visit extends Model
@@ -22,12 +22,23 @@ class Visit extends Model
     public const CHECKOUT_AUTO = 'auto';
     public const CHECKOUT_SCREENING = 'screening';
 
+    protected static function booted(): void
+    {
+        // Keep the stored duration in step with the times, whoever edits them.
+        static::saving(function (Visit $visit) {
+            $visit->duration_minutes = $visit->checked_out_at && $visit->checked_in_at
+                ? max(0, (int) $visit->checked_in_at->diffInMinutes($visit->checked_out_at))
+                : null;
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'checked_in_at' => 'datetime',
             'checked_out_at' => 'datetime',
             'passed_screening' => 'boolean',
+            'duration_minutes' => 'integer',
         ];
     }
 
@@ -61,10 +72,9 @@ class Visit extends Model
         return $this->checked_out_at === null;
     }
 
-    public function durationMinutes(): ?int
+    /** Visits that count towards hours: completed, and passed screening. */
+    public function scopeCountable(Builder $query): void
     {
-        return $this->checked_out_at
-            ? (int) $this->checked_in_at->diffInMinutes($this->checked_out_at)
-            : null;
+        $query->whereNotNull('checked_out_at')->where('passed_screening', true);
     }
 }

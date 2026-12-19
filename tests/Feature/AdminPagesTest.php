@@ -1,0 +1,216 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\BrandingSettings;
+use App\Filament\Pages\CheckInSettingsPage;
+use App\Filament\Pages\Reports;
+use App\Filament\Widgets\MinistryTotals;
+use App\Filament\Widgets\DailyTotals;
+use App\Filament\Widgets\VolunteerTotals;
+use App\Models\Ministry;
+use App\Models\User;
+use App\Models\Visit;
+use App\Models\Volunteer;
+use App\Support\Branding;
+use App\Support\CheckInSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AdminPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create(['email' => 'admin@example.org']));
+
+        $volunteer = Volunteer::factory()->create();
+        $ministry = Ministry::factory()->create();
+        Visit::create(['volunteer_id' => $volunteer->id, 'ministry_id' => $ministry->id, 'checked_in_at' => now()->subHours(3), 'checked_out_at' => now()->subHour()]);
+        Visit::create(['volunteer_id' => $volunteer->id, 'ministry_id' => $ministry->id, 'checked_in_at' => now()->subMinutes(20)]);
+    }
+
+    public function test_admin_pages_render(): void
+    {
+        $volunteer = Volunteer::first();
+
+        foreach ([
+            '/admin', '/admin/reports', '/admin/settings/branding', '/admin/settings/check-in',
+            '/admin/visits', '/admin/volunteers', "/admin/volunteers/{$volunteer->id}",
+            '/admin/ministries', '/admin/screening-questions', '/admin/announcements', '/admin/kiosks',
+        ] as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
+
+    public function test_report_widgets_render_with_filters(): void
+    {
+        $filters = ['preset' => 'last_7', 'ministry_ids' => [Ministry::first()->id]];
+
+        Livewire::test(VolunteerTotals::class, ['pageFilters' => $filters])->assertOk()->assertSee(Volunteer::first()->last_name);
+        Livewire::test(MinistryTotals::class, ['pageFilters' => $filters])->assertOk()->assertSee(Ministry::first()->name);
+        Livewire::test(DailyTotals::class, ['pageFilters' => $filters])->assertOk()->assertSee(now()->format('M j, Y'));
+        Livewire::test(Reports::class)->set('filters.preset', 'custom')->assertOk();
+    }
+
+    public function test_csv_downloads(): void
+    {
+        Livewire::test(Reports::class)->callAction('visitsCsv')->assertFileDownloaded();
+        Livewire::test(VolunteerTotals::class)->callTableAction('csv')->assertFileDownloaded();
+    }
+
+    public function test_check_in_settings_are_saved_to_the_database(): void
+    {
+        Livewire::test(CheckInSettingsPage::class)
+            ->set('data.auto_checkout_minutes', 480)
+            ->set('data.kiosk_idle_reset_seconds', 5) // below minimum
+            ->call('save')
+            ->assertHasErrors(['data.kiosk_idle_reset_seconds']);
+
+        Livewire::test(CheckInSettingsPage::class)
+            ->set('data.auto_checkout_minutes', 480)
+            ->set('data.kiosk_token_ttl_days', 7)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $settings = app(CheckInSettings::class);
+        $this->assertSame(480, $settings->autoCheckoutMinutes());
+        $this->assertSame(7, $settings->kioskTokenTtlDays());
+        $this->assertSame(config('checkin.kiosk.pairing_ttl_minutes'), $settings->kioskPairingTtlMinutes());
+    }
+
+    public function test_logo_upload_is_stored_and_served(): void
+    {
+        Livewire::test(BrandingSettings::class)
+            ->set('data.title', 'Love INC')
+            ->set('data.tagline', 'Serving together')
+            ->set('data.logo', UploadedFile::fake()->createWithContent('logo.png', base64_decode(self::PNG)))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $branding = app(Branding::class);
+        $this->assertTrue($branding->hasLogo());
+        $this->assertSame('Love INC', $branding->title());
+
+        $this->get($branding->logoUrl())
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->get('/admin')->assertSee($branding->logoUrl(), false);
+    }
+
+    public function test_non_images_are_rejected_as_logo(): void
+    {
+        $branding = app(Branding::class);
+
+        $this->assertFalse($branding->storeLogo('<svg onload="alert(1)"></svg>'));
+        $this->assertFalse($branding->storeLogo('not an image'));
+        $this->assertFalse($branding->hasLogo());
+        $this->get('/branding/logo')->assertNotFound();
+    }
+
+    public function test_logo_and_title_show_on_the_kiosk_pairing_page(): void
+    {
+        $branding = app(Branding::class);
+        $branding->storeLogo(base64_decode(self::PNG));
+        $branding->update('Love INC Check-In', null);
+
+        auth()->logout();
+        $this->get('/kiosk/pair')
+            ->assertSee('Love INC Check-In')
+            ->assertSee($branding->logoUrl(), false)
+            ->assertDontSee(Branding::DEFAULT_TAGLINE);
+    }
+
+    public function test_theme_colour_applies_to_kiosk_and_admin(): void
+    {
+        Livewire::test(BrandingSettings::class)
+            ->set('data.color', 'not-a-colour')
+            ->call('save')
+            ->assertHasErrors(['data.color']);
+
+        Livewire::test(BrandingSettings::class)
+            ->set('data.color', '#F5D90A')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $branding = app(Branding::class);
+        $this->assertSame('#f5d90a', $branding->color());
+        // A light colour gets dark text.
+        $this->assertStringContainsString('--primary-ink: #1f2933', $branding->cssVariables());
+
+        auth()->logout();
+        $this->get('/kiosk/pair')->assertSee('--primary: #f5d90a', false);
+    }
+
+    public function test_dark_theme_colour_gets_white_text_and_empty_resets(): void
+    {
+        $branding = app(Branding::class);
+        $branding->setColor('#1e3a8a');
+        $this->assertStringContainsString('--primary-ink: #ffffff', $branding->cssVariables());
+
+        $branding->setColor(null);
+        $this->assertSame(Branding::DEFAULT_COLOR, $branding->color());
+    }
+
+    public function test_kiosk_audio_settings(): void
+    {
+        Livewire::test(CheckInSettingsPage::class)
+            ->assertSet('data.kiosk_speech_enabled', true)
+            ->set('data.kiosk_speech_enabled', false)
+            ->set('data.kiosk_speech_rate', 120)
+            ->set('data.kiosk_audio_volume', 50)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame(
+            ['tones' => true, 'speech' => false, 'volume' => 0.5, 'rate' => 1.2],
+            app(CheckInSettings::class)->kioskAudio(),
+        );
+
+        \App\Models\Kiosk::factory()->withToken('t')->create();
+        $this->withCookie(config('checkin.kiosk.cookie'), 't')
+            ->get('/kiosk')
+            ->assertSee('window.kioskAudio', false)
+            ->assertSee('"speech":false', false);
+    }
+
+    public function test_ministry_wording_and_category_can_be_picked_or_created(): void
+    {
+        // Visible text only: internal class names (Ministries\ListMinistries) appear in attributes.
+        $this->get('/admin/ministries')->assertOk()->assertSeeText('Ministries');
+        $this->get('/admin/ministries/create')->assertOk()->assertSeeText('Create Ministry');
+
+        // No visible "area"/"areas" left on the main pages.
+        foreach (['/admin/ministries', '/admin/ministries/create', '/admin/visits', '/admin/reports', '/admin/volunteers/create'] as $url) {
+            $text = strip_tags(preg_replace('#<(script|style)\b.*?</\1>#si', '', $this->get($url)->getContent()));
+            $this->assertDoesNotMatchRegularExpression('/\bareas?\b/i', $text, $url);
+        }
+
+        Ministry::factory()->create(['name' => 'Pantry', 'category' => 'Food']);
+
+        Livewire::test(\App\Filament\Resources\Ministries\Pages\CreateMinistry::class)
+            ->assertFormFieldExists('category')
+            ->fillForm(['name' => 'Soup Kitchen', 'category' => 'Food'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Food', Ministry::where('name', 'Soup Kitchen')->value('category'));
+
+        Livewire::test(\App\Filament\Resources\Ministries\Pages\CreateMinistry::class)
+            ->callFormComponentAction('category', 'createOption', ['category' => '  Office  '])
+            ->assertFormSet(['category' => 'Office'])
+            ->fillForm(['name' => 'Front Desk'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Office', Ministry::where('name', 'Front Desk')->value('category'));
+    }
+}

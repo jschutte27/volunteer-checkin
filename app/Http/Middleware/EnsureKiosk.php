@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Kiosk;
+use App\Support\CheckInSettings;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -34,7 +35,7 @@ class EnsureKiosk
 
         // Refresh at most every 5 minutes to avoid a DB write on every request.
         if ($kiosk->last_seen_at === null || $kiosk->last_seen_at->lt(now()->subMinutes(5))) {
-            $ttlDays = config('checkin.kiosk.token_ttl_days');
+            $ttlDays = app(CheckInSettings::class)->kioskTokenTtlDays();
             $kiosk->forceFill([
                 'last_seen_at' => now(),
                 'last_ip' => $request->ip(),
@@ -54,7 +55,7 @@ class EnsureKiosk
         return Cookie::make(
             name: config('checkin.kiosk.cookie'),
             value: $token,
-            minutes: config('checkin.kiosk.token_ttl_days') * 24 * 60,
+            minutes: app(CheckInSettings::class)->kioskTokenTtlDays() * 24 * 60,
             httpOnly: true,
             secure: request()->isSecure() || config('session.secure'),
             sameSite: 'lax',

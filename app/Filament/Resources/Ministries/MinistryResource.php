@@ -26,7 +26,8 @@ class MinistryResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Areas';
+    protected static ?string $navigationLabel = 'Ministries';
+
 
     protected static string|\UnitEnum|null $navigationGroup = 'Settings';
 

@@ -41,7 +41,7 @@ class KioskScreenTest extends TestCase
             ->assertSee('Jane Doe')->assertSee('Janet Roe')->assertDontSee('Hidden')
             ->set('search', 'jane d')
             ->call('submitSearch')
-            ->assertSet('step', 'area')
+            ->assertSet('step', 'ministry')
             ->assertSee('Food Pantry')
             ->call('chooseMinistry', $pantry->id)
             ->assertSet('step', 'questions')
@@ -76,7 +76,7 @@ class KioskScreenTest extends TestCase
         $this->assertFalse($visit->fresh()->isOpen());
     }
 
-    public function test_no_questions_checks_in_straight_after_area(): void
+    public function test_no_questions_checks_in_straight_after_ministry(): void
     {
         $vol = Volunteer::factory()->create();
         $m = Ministry::factory()->create();

@@ -20,7 +20,7 @@ class VisitForm
                     ->searchable(['first_name', 'last_name'])
                     ->required(),
                 Select::make('ministry_id')
-                    ->label('Area')
+                    ->label('Ministry')
                     ->relationship('ministry', 'name')
                     ->searchable()
                     ->preload()

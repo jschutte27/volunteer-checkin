@@ -16,7 +16,7 @@ class VisitInfolist
             ->components([
                 Section::make()->columns(3)->schema([
                     TextEntry::make('volunteer.full_name')->label('Volunteer'),
-                    TextEntry::make('ministry.name')->label('Area')->placeholder('-'),
+                    TextEntry::make('ministry.name')->label('Ministry')->placeholder('-'),
                     TextEntry::make('kiosk.name')->label('Kiosk')->placeholder('Admin entry'),
                     TextEntry::make('checked_in_at')->dateTime(),
                     TextEntry::make('checked_out_at')->dateTime()->placeholder('Still here'),

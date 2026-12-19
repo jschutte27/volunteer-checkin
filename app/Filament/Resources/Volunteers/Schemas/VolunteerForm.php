@@ -28,7 +28,7 @@ class VolunteerForm
                             ->unique(ignoreRecord: true)
                             ->maxLength(255),
                         Select::make('default_ministry_id')
-                            ->label('Default area')
+                            ->label('Default ministry')
                             ->relationship('defaultMinistry', 'name', fn ($query) => $query->active()->ordered())
                             ->searchable()
                             ->preload(),

@@ -5,11 +5,14 @@ namespace App\Services;
 use App\Models\Kiosk;
 use App\Models\KioskPairing;
 use App\Models\User;
+use App\Support\CheckInSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class KioskPairingService
 {
+    public function __construct(private CheckInSettings $settings) {}
+
     public function start(string $secret, ?string $ip = null, ?string $userAgent = null): KioskPairing
     {
         return KioskPairing::create([
@@ -19,7 +22,7 @@ class KioskPairingService
             'secret_hash' => hash('sha256', $secret),
             'requested_ip' => $ip,
             'requested_user_agent' => $userAgent ? mb_substr($userAgent, 0, 500) : null,
-            'expires_at' => now()->addMinutes(config('checkin.kiosk.pairing_ttl_minutes')),
+            'expires_at' => now()->addMinutes($this->settings->kioskPairingTtlMinutes()),
         ]);
     }
 
@@ -59,7 +62,7 @@ class KioskPairingService
             }
 
             // Allow a short grace period after approval even if the QR code has expired.
-            if ($pairing->approved_at->lt(now()->subMinutes(config('checkin.kiosk.pairing_ttl_minutes')))) {
+            if ($pairing->approved_at->lt(now()->subMinutes($this->settings->kioskPairingTtlMinutes()))) {
                 return null;
             }
 
@@ -69,7 +72,7 @@ class KioskPairingService
                 'token_hash' => Kiosk::hashToken($token),
                 'paired_at' => now(),
                 'last_seen_at' => now(),
-                'expires_at' => now()->addDays(config('checkin.kiosk.token_ttl_days')),
+                'expires_at' => now()->addDays($this->settings->kioskTokenTtlDays()),
             ])->save();
 
             $pairing->update(['claimed_at' => now()]);

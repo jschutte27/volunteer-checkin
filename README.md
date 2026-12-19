@@ -2,8 +2,8 @@
 
 A web replacement for the Love INC Volunteer Check-In desktop app (VB.NET + SQL Server).
 
-- **Kiosk** (`/kiosk`): volunteers scan a badge or type their name, choose the area they're serving in, answer any screening questions, and check in. The same flow checks them out.
-- **Admin** (`/admin`): Who is here, check-in history, volunteers, areas, screening questions, the kiosk announcement, and paired kiosks. Sign-in is Google only, limited to an allow-list.
+- **Kiosk** (`/kiosk`): volunteers scan a badge or type their name, choose the ministry they're serving in, answer any screening questions, and check in. The same flow checks them out.
+- **Admin** (`/admin`): Who is here, check-in history, volunteers, ministries, screening questions, the kiosk announcement, and paired kiosks. Sign-in is Google only, limited to an allow-list.
 - **Kiosk pairing:** a new kiosk shows a QR code. An admin scans it on a phone, signs in, types the 6-character code shown on the kiosk and approves the device. The kiosk then gets a long-lived device cookie that only works for the kiosk screens, and admins can revoke it.
 
 Stack: Laravel 13, Filament 5, Livewire 4, MariaDB, FrankenPHP, Docker. See [docs/HANDOFF.md](docs/HANDOFF.md) for background and decisions.
@@ -17,7 +17,7 @@ cp .env.example .env
 docker compose build
 docker compose up -d                                  # app on http://localhost:8080
 docker compose exec app php artisan key:generate
-docker compose exec app php artisan migrate --seed    # demo areas, volunteers, a question
+docker compose exec app php artisan migrate --seed    # demo ministries, volunteers, a question
 docker compose exec app php artisan test
 ```
 
@@ -56,11 +56,39 @@ docker build --target prod -t volunteer-checkin:prod -f docker/Dockerfile .
 
 ## Settings
 
-| Variable | Default | Meaning |
+**In the admin panel** (Settings menu, stored in the database):
+
+- **Branding:** logo (PNG, JPG, WebP or GIF, up to 1 MB), title and tagline, shown on the kiosk and admin panel. The logo is stored in the database, so containers need no shared storage.
+- **Check-in settings:** the values below. The env variables are only defaults until someone saves the page.
+
+| Setting | Env default | Meaning |
 |---|---|---|
-| `ADMIN_EMAILS` | | Google accounts allowed into `/admin` |
-| `CHECKIN_AUTO_CHECKOUT_MINUTES` | 620 | Open visits older than this are closed automatically |
-| `KIOSK_TOKEN_TTL_DAYS` | 30 | How long a kiosk stays paired without being used |
-| `KIOSK_PAIRING_TTL_MINUTES` | 10 | How long a pairing QR code is valid |
-| `KIOSK_IDLE_RESET_SECONDS` | 60 | Idle time before the kiosk returns to the start screen |
-| `TRUSTED_PROXIES` | `*` | Proxies whose `X-Forwarded-*` headers are trusted |
+| Auto check-out after | `CHECKIN_AUTO_CHECKOUT_MINUTES` (620) | Open visits older than this are closed automatically |
+| Time credited for an auto check-out | `CHECKIN_AUTO_CHECKOUT_CREDIT_MINUTES` (60) | Hours counted for a visit closed automatically |
+| Kiosk stays paired without use for | `KIOSK_TOKEN_TTL_DAYS` (30) | How long a kiosk stays paired without being used |
+| Pairing QR code valid for | `KIOSK_PAIRING_TTL_MINUTES` (10) | How long a pairing QR code is valid |
+| Kiosk returns to start after | `KIOSK_IDLE_RESET_SECONDS` (60) | Idle time before the kiosk resets |
+| Play a tone | `KIOSK_TONES_ENABLED` (true) | Chime after check-in/out (lower tone if screening fails) |
+| Read the result out loud | `KIOSK_SPEECH_ENABLED` (true) | Browser text-to-speech (Web Speech API); the voice depends on the device |
+| Volume | `KIOSK_AUDIO_VOLUME` (80) | Percent, for tones and speech |
+| Speaking speed | `KIOSK_SPEECH_RATE` (100) | Percent of normal speed |
+
+**Environment only** (security- or deployment-related):
+
+| Variable | Meaning |
+|---|---|
+| `ADMIN_EMAILS` | Google accounts allowed into `/admin`. Kept out of the admin panel so nobody can lock everyone out. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
+| `APP_TIMEZONE` | Local timezone. Times are stored in it, and reports group days by it. |
+| `TRUSTED_PROXIES` | Proxies whose `X-Forwarded-*` headers are trusted (default `*`) |
+
+## Reports
+
+**Admin → Reports.** Pick a period (preset or custom range) and optionally one or more ministries. The page shows:
+
+- total hours, visits, volunteers and days with activity
+- a chart of visits and hours per day
+- hours by volunteer, by ministry and by day; each table can be downloaded as CSV
+- **Download all visits (CSV):** one row per check-in
+
+Hours count only completed visits that passed screening. Visits belong to the period by their check-in time. Each volunteer's page shows their totals and full check-in history. The volunteer list has a **Not seen in** filter for finding volunteers who have stopped coming.

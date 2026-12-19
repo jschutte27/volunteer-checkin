@@ -28,6 +28,7 @@ class KioskPairingTest extends TestCase
 
         $pairing = KioskPairing::sole();
         $response->assertSee($pairing->code)->assertSee('<svg', false);
+        $response->assertSee(route('kiosk-pairings.approve', $pairing));
         $this->getJson('/kiosk/pair/status')->assertJson(['state' => 'pending']);
     }
 

@@ -3,10 +3,7 @@
      x-on:pointerdown.window="touch()" x-on:keydown.window="touch()">
 
     <header class="kiosk-header">
-        <div class="brand">
-            <span class="brand-title">Volunteer Check-In</span>
-            <span class="brand-tagline">Love. Serve. Connect.</span>
-        </div>
+        @include('partials.brand')
         @if ($step !== 'start')
             <button type="button" class="btn btn-ghost" wire:click="resetKiosk">Start over</button>
         @endif
@@ -62,12 +59,12 @@
                 </div>
                 @break
 
-            {{-- ===== Area ===== --}}
-            @case('area')
+            {{-- ===== Ministry ===== --}}
+            @case('ministry')
                 <h1>Where are you serving today, {{ $this->volunteer?->first_name }}?</h1>
 
                 @if ($this->suggestedMinistries->isNotEmpty() && trim($ministrySearch) === '')
-                    <h2 class="section-title">Your recent picks &amp; popular areas</h2>
+                    <h2 class="section-title">Your recent picks &amp; popular ministries</h2>
                     <div class="grid">
                         @foreach ($this->suggestedMinistries as $m)
                             <button type="button" wire:key="s-{{ $m->id }}" class="btn btn-choice btn-featured"
@@ -77,7 +74,7 @@
                 @endif
 
                 <input type="search" class="search-input search-small" wire:model.live.debounce.200ms="ministrySearch"
-                       placeholder="Search all areas…" aria-label="Search areas">
+                       placeholder="Search all ministries…" aria-label="Search ministries">
 
                 @foreach ($this->otherMinistries as $category => $ministries)
                     <h2 class="section-title">{{ $category }}</h2>

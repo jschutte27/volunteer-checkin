@@ -26,8 +26,11 @@ window.kioskIdle = function (idleSeconds, step) {
 };
 
 (function () {
+    // Set by the page from Admin → Settings → Check-in settings → Kiosk audio.
+    const settings = Object.assign({ tones: true, speech: true, volume: 0.8, rate: 1 }, window.kioskAudio || {});
     let audio;
     function tone(kind) {
+        if (!settings.tones || settings.volume <= 0) return;
         try {
             audio = audio || new (window.AudioContext || window.webkitAudioContext)();
             const notes = kind === 'warning' ? [440, 330] : [660, 880];
@@ -37,7 +40,7 @@ window.kioskIdle = function (idleSeconds, step) {
                 osc.frequency.value = freq;
                 osc.connect(gain); gain.connect(audio.destination);
                 const t = audio.currentTime + i * 0.18;
-                gain.gain.setValueAtTime(0.2, t);
+                gain.gain.setValueAtTime(Math.max(0.0001, 0.25 * settings.volume), t);
                 gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
                 osc.start(t); osc.stop(t + 0.17);
             });
@@ -45,17 +48,18 @@ window.kioskIdle = function (idleSeconds, step) {
     }
 
     function say(text) {
-        if (!('speechSynthesis' in window) || !text) return;
+        if (!settings.speech || settings.volume <= 0 || !('speechSynthesis' in window) || !text) return;
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.rate = 1;
+        u.rate = settings.rate;
+        u.volume = settings.volume;
         window.speechSynthesis.speak(u);
     }
 
     document.addEventListener('livewire:init', () => {
         Livewire.on('kiosk-feedback', ({ tone: kind, text }) => {
             tone(kind);
-            setTimeout(() => say(text), 400);
+            setTimeout(() => say(text), settings.tones ? 400 : 0);
         });
     });
 })();

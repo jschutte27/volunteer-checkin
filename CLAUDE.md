@@ -4,7 +4,7 @@ A web app to replace the legacy Love INC Volunteer Check-In desktop app (VB.NET 
 
 **Start of a session:** read [docs/HANDOFF.md](docs/HANDOFF.md). It covers the analysis of the legacy app, the recommended stack, open questions and the next step.
 
-- Legacy source, from WSL: `/mnt/c/Users/jschutte/repos/LoveINC_CheckIn_V_5_0_2_02a/LoveINC_CheckIn/`
+- Legacy source: now only a zip, `/mnt/c/Users/jschutte/repos/LoveINC_CheckIn_V_5_0_2_02a.zip` (`unzip` isn't installed; use Python's `zipfile`).
 - Never commit secrets. Keep credentials in `.env` and make sure `.env` is listed in `.gitignore`.
 
 ## Working in this repo

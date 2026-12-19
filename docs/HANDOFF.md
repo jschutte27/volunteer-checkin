@@ -113,6 +113,7 @@ A one-time script that copies users, the check-in log, questions, question answe
    - **Kiosk:** QR-code device pairing modelled on seslogin. See "Kiosk pairing design" below.
 3. **Screening questions:** general, configurable questions that admins turn on and off and order. The area/ministry selection stays as its own step. The legacy app already had it ("Select Area"), and seslogin's category picker is the UX model: recent and popular picks first, then search.
 4. **Stack confirmed:** Laravel + Filament + MariaDB.
+5. **Wording (2026-12-20):** the UI says **Ministry/Ministries** everywhere: admin, kiosk, reports and CSV headers. The user expects Love INC to prefer that over "area".
 
 ## What seslogin does (researched 2026-12-19)
 
@@ -151,12 +152,22 @@ Gotchas found:
 - `compose.yaml` must not use `env_file: .env`. Real env vars override phpunit.xml (`force` doesn't reach `$_SERVER`), so the tests would run against MariaDB.
 - Reading `.env*` files is denied for Claude in this environment. `.env.example` was rewritten from scratch.
 
+## Status (2026-12-20): branding, settings, reports
+
+- **Branding:** `app/Support/Branding.php`, admin page `app/Filament/Pages/BrandingSettings.php`. The logo is stored base64 in the `settings` table and served from `/branding/logo?v=<hash>`. Raster formats only (SVG rejected).
+- **Check-in settings** moved from env to the database: `app/Support/CheckInSettings.php` plus page `CheckInSettingsPage`. Env values are fallbacks. `ADMIN_EMAILS` and the Google keys stay in env on purpose.
+- **Reports**, modelled on seslogin's Activity > Totals, Breakdown and Daily (no heatmap or badges yet): `app/Services/ReportService.php`, `app/Support/ReportPeriod.php`, `app/Filament/Pages/Reports.php`, widgets in `app/Filament/Widgets/`. CSV exports guard against formula injection.
+- `visits.duration_minutes` is kept in step by a model `saving` hook.
+- **Behaviour change:** auto check-out now closes visits at check-in plus a configured credit (default 60 minutes, like seslogin), not at "now". Legacy data migrated later will still have the old long durations.
+- **Fixed:** `config/app.php` ignored `APP_TIMEZONE`.
+- The legacy source is now only a zip: `/mnt/c/Users/jschutte/repos/LoveINC_CheckIn_V_5_0_2_02a.zip`. Its `2020-09_Love INC Logo.png` can be uploaded as the logo.
+
 ## Next steps
 
 1. Create the Google OAuth client and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then try a real admin login.
 2. Review the UI in a browser (kiosk on a tablet or touch screen, admin on a phone for pairing).
 3. Legacy data migration from SQL Server (`LoveINC` database) into the new tables using `legacy_id`. This needs access to the SQL Server or a backup. Check the ministry table name in `LoadMinistry()` in `Mod_Sql.vb`.
-4. Reports: hours per volunteer, area and date range, with CSV export.
+4. Report ideas from seslogin not built yet: activity heatmap, a daily email summary, an hours-by-category breakdown per volunteer.
 5. Printable badges (barcode or QR of `badge_code`).
 6. Later: volunteer self-service on phones; a "forgot to check out" prompt like seslogin's.
 7. Deployment: image registry, ingress/tunnel, external MariaDB, backups (`mysqldump` replaces `/SQLBACKUP`).

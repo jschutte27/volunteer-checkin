@@ -14,12 +14,23 @@ return [
     // Open visits older than this are closed by the auto check-out job (legacy: 620).
     'auto_checkout_minutes' => (int) env('CHECKIN_AUTO_CHECKOUT_MINUTES', 620),
 
+    // Minutes credited to a visit closed by auto check-out (its real end time is unknown).
+    'auto_checkout_credit_minutes' => (int) env('CHECKIN_AUTO_CHECKOUT_CREDIT_MINUTES', 60),
+
     'kiosk' => [
         'cookie' => 'kiosk_device',
         'token_ttl_days' => (int) env('KIOSK_TOKEN_TTL_DAYS', 30),
         'pairing_ttl_minutes' => (int) env('KIOSK_PAIRING_TTL_MINUTES', 10),
         // Seconds of inactivity before the kiosk returns to the start screen.
         'idle_reset_seconds' => (int) env('KIOSK_IDLE_RESET_SECONDS', 60),
+
+        // Feedback after check-in/out: a short tone and the browser's text-to-speech.
+        'audio' => [
+            'tones_enabled' => (bool) env('KIOSK_TONES_ENABLED', true),
+            'speech_enabled' => (bool) env('KIOSK_SPEECH_ENABLED', true),
+            'volume_percent' => (int) env('KIOSK_AUDIO_VOLUME', 80),
+            'speech_rate_percent' => (int) env('KIOSK_SPEECH_RATE', 100),
+        ],
     ],
 
 ];

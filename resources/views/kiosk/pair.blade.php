@@ -13,6 +13,10 @@
                 <li>Enter this code and give the kiosk a name:</li>
             </ol>
             <p class="code">{{ $pairing->code }}</p>
+            <p class="meta">
+                No phone handy? Open this link in a browser where you can sign in as an admin:<br>
+                <a href="{{ $approveUrl }}" target="_blank" rel="noopener" class="pair-link">{{ $approveUrl }}</a>
+            </p>
             <p id="pair-status" class="hint">Waiting for approval… This code expires at {{ $pairing->expires_at->timezone(config('app.timezone'))->format('g:i A') }}.</p>
         </div>
     </div>
