@@ -8,8 +8,6 @@ url: https://github.com/jschutte27/volunteer-checkin
 arch:
   - amd64
 image: ghcr.io/jschutte27/volunteer-checkin-ha
-startup: application
-boot: auto
 # Stop briefly during backups so the SQLite database is copied consistently.
 backup: cold
 ports:
