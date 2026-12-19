@@ -1,0 +1,64 @@
+# Local development stack.
+#   docker compose up -d          # app on http://localhost:8080
+#   docker compose exec app php artisan migrate --seed
+# The MariaDB service only starts when COMPOSE_PROFILES includes "local-db" (set in .env).
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    target: dev
+  image: volunteer-checkin:dev
+  user: "${UID:-1000}:${GID:-1000}"
+  # No env_file here on purpose: Laravel reads the bind-mounted .env itself, and
+  # real env vars would override phpunit.xml and point the tests at MariaDB.
+  environment:
+    HOME: /tmp
+    XDG_CONFIG_HOME: /tmp/caddy-config
+    XDG_DATA_HOME: /tmp/caddy-data
+  volumes:
+    - .:/app
+  depends_on:
+    db:
+      condition: service_healthy
+      required: false
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "8080:8080"
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3"]
+    healthcheck:
+      disable: true
+
+  db:
+    image: mariadb:11.8
+    profiles: ["local-db"]
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  dbdata:

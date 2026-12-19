@@ -1,0 +1,162 @@
+# Session Handoff: Replacing the Love INC Check-In App
+
+Notes from the planning session on 2026-12-19, for picking the work back up (for example from WSL).
+
+## Goal
+
+Replace the Windows desktop app **Love INC Volunteer Check-In** (VB.NET WinForms, SQL Server) with a web app in this repo.
+
+## Where the legacy app lives
+
+- Windows: `C:\Users\jschutte\repos\LoveINC_CheckIn_V_5_0_2_02a`
+- WSL: `/mnt/c/Users/jschutte/repos/LoveINC_CheckIn_V_5_0_2_02a`
+- Source code is in the `LoveINC_CheckIn/` subfolder. Key files:
+  - `FrmMain.vb`: the kiosk check-in wizard
+  - `FrmAdmin.vb`: the admin screen
+  - `Mod_Sql.vb`: check-in, check-out and data loading
+  - `Mod_AutoCheckOut.vb`: the auto check-out
+  - `Mod_Common.vb`: configuration, backup and admin check
+  - `Mod_Email.vb`: email alerts
+- Also in that folder: `Quick Overview Check INOut.pdf` (user guide), `ministry list.xls`, and logos and sounds under `LoveINC_CheckIn/Resources/`.
+- The app is in production on a Windows server.
+
+## What the legacy app does
+
+### Kiosk wizard (FrmMain)
+
+The steps are tabs, but users can only move between them with the Next and Back buttons.
+
+1. **Announcement:** shows an RTF announcement file, the branding ("Volunteer Check-In / Love. Serve. Connect.") and a "Check In/Out" button.
+2. **Select User:** "Scan Your Barcode or Type Your Name". The name search updates as the person types. A barcode scan, or a unique match followed by Enter, selects the person automatically.
+3. If the person is **already checked in**, the app goes to the **Check Out** tab. It shows when they checked in and which ministry, with a Check Out button.
+4. **Select Area:** a ministry dropdown that starts with the person's last-used and default ministries. Only valid ministries are accepted.
+5. **Questions:** active Yes/No screening questions (originally COVID), in order. Next appears only after every question is answered.
+6. **Internal Questions / Logging In:** a placeholder step that completes the check-in straight away.
+
+### What check-in does
+
+- Inserts a row into `CHKIN_CheckIN_Log`.
+- Saves each answer to `ChkIN_SignIn_QuestionsLog`.
+- Updates the person's last login and ministry.
+- If all answers are acceptable, it plays a sound and says "Thank you for being here" out loud.
+- If any answer differs from the expected answer, it plays a warning sound, reads a message out loud, checks the person straight back out, and shows "not checked in". The email alert for this case is commented out.
+- After every check-in, it runs the auto check-out if that hasn't run in the last 4 hours.
+
+### Admin screen (FrmAdmin)
+
+- **Who Is Here:** a filterable list of everyone checked in, with Refresh and AutoCheck Out.
+- **Edit-Add Users:** volunteer details: first and last name, home and cell phone, default and last ministry, comment, and an Active flag. Also add-new, and a filter to show only active users.
+
+### Other features
+
+- **Menu:** Admin Panel, edit announcement, Create Backup, Auto Check Out, Save Config, and Show Variables (a troubleshooting screen).
+- **Who sees the admin menu:** a few hard-coded Windows usernames, plus users marked `IsAdmin=1` with a matching `ADUserName` in `CHKIN_Users_Names`.
+- **Command-line options:**
+  - `/AUTOCHECK`: checks out anyone who has been checked in for more than 620 minutes and logs the run to `AutoCheckOutLog`. Meant to run as a scheduled task.
+  - `/SQLBACKUP`: runs the stored procedure `BackupAndVerify_LoveINC`.
+
+### SQL Server tables (database `LoveINC`)
+
+- `CHKIN_Users_Names`: ID, FirstLast, first and last name, phones, MinistryArea_Default, MinistryArea_LastLogIn, Active, IsAdmin, ADUserName, Comment
+- `CHKIN_CheckIN_Log`: ID, EventDateTime_IN, EventDateTime_Out, UserID, MinistryArea, CheckedOut, Comment
+- `CHKIN_Signin_Questions`: ID, Question, ResponseY, ResponseN (the expected answers), Active, OrderBy
+- `ChkIN_SignIn_QuestionsLog`: UserID, QuestionID, ResponseN, ResponseY, EventID
+- `AutoCheckOutLog`: ID, AutoCheckOutDateTime, PCName, UserName
+- A ministry table, loaded by `LoadMinistry()` in `Mod_Sql.vb`. Check the exact name there.
+
+### Security problems in the legacy app (do not carry these over)
+
+- Database queries paste text values straight into the SQL, which allows SQL injection.
+- `.pfx` signing certificate files are kept in the source folder.
+
+## Reference project
+
+https://github.com/NSWSESMembers/seslogin (MIT license). It's a volunteer kiosk check-in/out app with activity categories, reporting and member import. It is written in Rust, React/Relay and AWS Lambda/DynamoDB, and is tied to their AWS account. **Use it for feature and UX ideas only, not code.**
+
+## Recommended stack (proposed, not yet confirmed by the user)
+
+- **Laravel (PHP) + MariaDB.** The user suggested PHP and MariaDB.
+- **Filament** for the admin side: volunteers, ministries, screening questions, Who Is Here, reports.
+- **The kiosk page:** a plain page with a little JavaScript, run in full-screen browser kiosk mode.
+- **Docker Compose** for a self-hosted setup.
+
+### How legacy features map to the web version
+
+| Legacy | Web version |
+|---|---|
+| Barcode scanner | Scanners act like a keyboard, so the browser sees the code plus Enter |
+| Name search as you type | A small search request while the person types |
+| Spoken text and sounds | Built into the browser (`speechSynthesis` and audio) |
+| Screening questions | Configurable questions that admins can turn on or off |
+| `/AUTOCHECK` | Laravel scheduler run by cron, checking people out after a set time |
+| `/SQLBACKUP` | Nightly `mysqldump` |
+| Announcement RTF | Rich-text announcement edited in the admin panel |
+| Admin by Windows username | Real logins with roles: admin, staff, kiosk |
+| Email alert settings | Mail settings in `.env`, never committed |
+
+### Ideas to add
+
+- Reports: hours per volunteer, per ministry and per date range, with CSV export
+- Activity categories
+- A kiosk-only login that can't reach the admin pages
+- Printable QR or barcode badges
+
+### Data migration
+
+A one-time script that copies users, the check-in log, questions, question answers and ministries from SQL Server to MariaDB, keeping the history.
+
+## Decisions (2026-12-19)
+
+1. **Hosting:** runs in Docker, most likely against an external MariaDB. Local development and testing use a MariaDB container in Docker Compose. The app must take all DB settings from env vars, and the DB service in Compose must be optional (for example a `local-db` profile or an override file).
+2. **Network:** externally facing. HTTPS is terminated by an ingress or tunnel, so the app runs plain HTTP behind it and must trust proxy headers (`TrustProxies`, `APP_URL` https).
+   - **Admin side:** Google OAuth login (Laravel Socialite). No local passwords. Admins come from a configurable email allow-list (`ADMIN_EMAILS` env var, comma-separated), set in `.env`.
+   - **Kiosk:** QR-code device pairing modelled on seslogin. See "Kiosk pairing design" below.
+3. **Screening questions:** general, configurable questions that admins turn on and off and order. The area/ministry selection stays as its own step. The legacy app already had it ("Select Area"), and seslogin's category picker is the UX model: recent and popular picks first, then search.
+4. **Stack confirmed:** Laravel + Filament + MariaDB.
+
+## What seslogin does (researched 2026-12-19)
+
+- **Kiosk pairing:** the kiosk browser creates a key pair and shows a QR code for its enrolment request, which lasts 30 minutes. A logged-in admin scans the QR code on a phone and approves it, which binds the kiosk. Every kiosk request is signed. The binding lasts 14 days and slides forward with use. Admins can revoke or reactivate it.
+- **Sign-in:** type or scan an ID, then Enter. The same ID toggles between in and out.
+- **Category pick:** "Popular here recently", "Your recent picks" and "More categories" (grouped, searchable with 2+ letters). A confirm screen follows.
+- **Forgot to sign out:** after 12 hours the kiosk asks at the next scan. "I forgot" closes the visit at arrival + 1 hour. Optional reminder emails.
+- **Also:** badges and streaks, unit leaderboards, offline alerts per kiosk.
+
+## Kiosk pairing design (proposed)
+
+A simpler version of seslogin's approach that fits Laravel:
+
+1. An unpaired kiosk opens `/kiosk`. The server creates a pairing request (random ID plus a short code, expires in 10 minutes) and the kiosk shows a QR code for `https://<host>/admin/kiosks/pair/<id>`.
+2. An admin scans the QR code on a phone, logs in with OAuth if needed, names the kiosk and approves it.
+3. The kiosk polls the request. Once it is approved, the server sets a long-lived, httpOnly, Secure cookie holding a random device token. The DB stores only a hash of the token. The expiry slides forward with use (for example 30 days).
+4. Kiosk routes accept only a valid device token. The token can't reach the admin panel. Admins can see kiosks (name, last seen) and revoke them.
+
+## Deferred
+
+- **Volunteer self-service on phones** (seslogin's emailed links and passkeys): later.
+
+## Status (2026-12-19): starter project built, not yet committed
+
+Done and tested (29 feature tests passing, `docker compose exec app php artisan test`):
+
+- Laravel 13 + Filament 5 + Livewire 4 on FrankenPHP. `compose.yaml` runs app, scheduler, queue and an optional MariaDB (`local-db` profile). `docker/Dockerfile` has `dev` and `prod` targets. The prod image runs non-root on :8080 and has been smoke-tested behind a fake HTTPS proxy.
+- Schema in `database/migrations/2026_12_19_000100_create_checkin_tables.php`: ministries, volunteers, screening_questions, visits, visit_answers, kiosks, kiosk_pairings, auto_checkout_runs, announcements. Tables that map to legacy ones carry a `legacy_id` for the data migration.
+- Kiosk: `app/Livewire/KioskScreen.php` + `resources/views/livewire/kiosk-screen.blade.php`. Plain CSS and JS in `public/` (no Node build). Speech and tones use browser APIs.
+- Pairing: `app/Http/Controllers/Kiosk/*`, `app/Services/KioskPairingService.php`, `app/Http/Middleware/EnsureKiosk.php`. The token is claimed only by the browser session holding the pairing secret. The admin must type the code shown on the kiosk, and the approval page shows the requester's IP and user agent.
+- Admin: Google-only login (`app/Filament/Pages/Auth/GoogleLogin.php`, `app/Http/Controllers/Auth/GoogleAuthController.php`) with the `ADMIN_EMAILS` allow-list checked on every request. Filament resources for check-ins (Who is here / Today / All tabs, check-out, auto check-out), volunteers, areas, screening questions, announcements and kiosks (rename, revoke).
+- Auto check-out: `php artisan checkin:auto-checkout`, scheduled every 15 min (`routes/console.php`).
+
+Gotchas found:
+
+- `compose.yaml` must not use `env_file: .env`. Real env vars override phpunit.xml (`force` doesn't reach `$_SERVER`), so the tests would run against MariaDB.
+- Reading `.env*` files is denied for Claude in this environment. `.env.example` was rewritten from scratch.
+
+## Next steps
+
+1. Create the Google OAuth client and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then try a real admin login.
+2. Review the UI in a browser (kiosk on a tablet or touch screen, admin on a phone for pairing).
+3. Legacy data migration from SQL Server (`LoveINC` database) into the new tables using `legacy_id`. This needs access to the SQL Server or a backup. Check the ministry table name in `LoadMinistry()` in `Mod_Sql.vb`.
+4. Reports: hours per volunteer, area and date range, with CSV export.
+5. Printable badges (barcode or QR of `badge_code`).
+6. Later: volunteer self-service on phones; a "forgot to check out" prompt like seslogin's.
+7. Deployment: image registry, ingress/tunnel, external MariaDB, backups (`mysqldump` replaces `/SQLBACKUP`).
