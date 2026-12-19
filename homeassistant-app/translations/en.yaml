@@ -1,0 +1,43 @@
+configuration:
+  app_url:
+    name: Public URL
+    description: The address people use to reach the app, for example https://checkin.example.org. Used for links, the kiosk QR code and Google sign-in.
+  admin_emails:
+    name: Admin Google accounts
+    description: Google accounts allowed into the admin panel.
+  google_client_id:
+    name: Google client ID
+    description: From Google Cloud Console → APIs & Services → Credentials.
+  google_client_secret:
+    name: Google client secret
+  database:
+    name: Database
+    description: "sqlite: stored in the app's data (simplest). mariadb_addon: the official MariaDB app. external: your own MariaDB/MySQL server."
+  db_name:
+    name: Database name
+    description: For mariadb_addon (default volunteer_checkin) or external.
+  db_host:
+    name: Database host
+    description: External database only.
+  db_port:
+    name: Database port
+    description: External database only (default 3306).
+  db_user:
+    name: Database user
+    description: External database only.
+  db_password:
+    name: Database password
+    description: External database only.
+  timezone:
+    name: Timezone
+    description: Leave empty to use Home Assistant's timezone.
+  trusted_proxies:
+    name: Trusted proxies
+    description: Proxies whose X-Forwarded-* headers are trusted (your tunnel or reverse proxy). "*" trusts any.
+  log_level:
+    name: Log level
+  debug:
+    name: Debug mode
+    description: Shows detailed error pages. Never leave on for a public site.
+network:
+  8080/tcp: Web interface (kiosk and admin)

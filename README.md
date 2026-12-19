@@ -54,6 +54,19 @@ docker build --target prod -t volunteer-checkin:prod -f docker/Dockerfile .
 - Run the same image a second time with the command `php artisan schedule:work` for the scheduler (auto check-out).
 - Health check: `GET /up`.
 
+## Home Assistant
+
+The repo is also a Home Assistant app (add-on) repository. In Home Assistant go to **Settings → Apps → App store → ⋮ → Repositories** and add `https://github.com/jschutte27/volunteer-checkin`, then install **Volunteer Check-In**. Setup steps are in [homeassistant-app/DOCS.md](homeassistant-app/DOCS.md).
+
+- Settings come from the app's Configuration tab (`/data/options.json`). `docker/ha/run.sh` turns them into env vars, keeps a generated `APP_KEY` in `/data`, runs migrations and starts the web server and scheduler in one container.
+- Database: SQLite in `/data` by default (included in HA backups), or the official MariaDB app, or an external server.
+- Image: `ghcr.io/jschutte27/volunteer-checkin-ha:<version>` for amd64 (64-bit Intel/AMD) only. Built by CI from the `ha` target in `docker/Dockerfile`.
+- **Releasing** (Home Assistant only installs released versions):
+  1. Bump `version` in `homeassistant-app/config.yaml` and add a CHANGELOG entry, then push to `main`.
+  2. Create a GitHub release with the matching tag, e.g. `gh release create v0.2.0 --generate-notes`.
+  3. CI publishes `volunteer-checkin-ha:0.2.0` (and production `volunteer-checkin:0.2.0`) in a few minutes. The build fails if the tag and `config.yaml` disagree.
+- Pushes to `main` without a release only update the production image's `:latest` and `:sha-…` tags.
+
 ## Settings
 
 **In the admin panel** (Settings menu, stored in the database):

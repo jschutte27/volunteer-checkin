@@ -43,3 +43,14 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD curl -fsS http://127.0.0.1:8080/up || exit 1
 ENTRYPOINT ["entrypoint.sh"]
 CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
+
+# ---- ha: Home Assistant app (settings from /data/options.json) ----
+FROM prod AS ha
+USER root
+COPY docker/ha/options-to-env.php /usr/local/lib/ha/options-to-env.php
+COPY docker/ha/run.sh /usr/local/bin/ha-run.sh
+RUN chmod +x /usr/local/bin/ha-run.sh
+LABEL io.hass.type="addon" \
+      io.hass.name="Volunteer Check-In"
+ENTRYPOINT ["/usr/local/bin/ha-run.sh"]
+CMD []

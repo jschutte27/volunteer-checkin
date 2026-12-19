@@ -1,0 +1,5 @@
+# Home Assistant app (add-on) repository. Add this repo's URL under
+# Settings → Apps → App store → ⋮ → Repositories.
+name: Volunteer Check-In
+url: https://github.com/jschutte27/volunteer-checkin
+maintainer: Jeremiah Schutte

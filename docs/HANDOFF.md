@@ -162,6 +162,13 @@ Gotchas found:
 - **Fixed:** `config/app.php` ignored `APP_TIMEZONE`.
 - The legacy source is now only a zip: `/mnt/c/Users/jschutte/repos/LoveINC_CheckIn_V_5_0_2_02a.zip`. Its `2020-09_Love INC Logo.png` can be uploaded as the logo.
 
+## Status (2026-12-20): Home Assistant app, CI
+
+- GitHub: https://github.com/jschutte27/volunteer-checkin (public). Commits use the GitHub noreply email (set in this repo's git config).
+- CI (`.github/workflows/docker.yml`): tests, the HA app linter, then amd64-only images on ghcr.io (ARM dropped at the user's request, 2026-12-20): `volunteer-checkin` (prod) and `volunteer-checkin-ha` (HA app, tagged with the `homeassistant-app/config.yaml` version; built only for GitHub releases `v<version>`, and the tag must match).
+- HA app: `repository.yaml`, `homeassistant-app/`, `docker/ha/`. Tested locally with a simulated `/data/options.json` (SQLite and external MariaDB). The `mariadb_addon` mode, which uses the Supervisor services API, can only be tested inside Home Assistant.
+- How config reaches the app: dev = bind-mounted `.env` file; prod image = env vars; HA = options.json converted to env vars at start.
+
 ## Next steps
 
 1. Create the Google OAuth client and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then try a real admin login.

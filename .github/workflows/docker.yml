@@ -1,7 +1,11 @@
-# Test, then build the production image and push it to GitHub Container Registry.
-#   ghcr.io/<owner>/volunteer-checkin:latest   (main)
-#   ghcr.io/<owner>/volunteer-checkin:sha-xxxxxxx
-#   ghcr.io/<owner>/volunteer-checkin:1.2.3    (tag v1.2.3)
+# Test, then build the images (amd64) and push them to GitHub Container Registry.
+#
+# Push to main:      ghcr.io/<owner>/volunteer-checkin:latest and :sha-xxxxxxx
+# Release v1.2.3:    ghcr.io/<owner>/volunteer-checkin:1.2.3 and :1.2
+#                    ghcr.io/<owner>/volunteer-checkin-ha:1.2.3   (Home Assistant app)
+#
+# To release: bump version in homeassistant-app/config.yaml, push to main, then
+# create a GitHub release tagged v<that version>. The build fails if they differ.
 name: Docker image
 
 on:
@@ -41,8 +45,19 @@ jobs:
       - name: Run tests
         run: php artisan test
 
+  ha-lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint Home Assistant app definition
+        uses: frenck/action-addon-linter@v2
+        with:
+          path: ./homeassistant-app
+
   image:
-    needs: test
+    needs: [test, ha-lint]
     # Pull requests are tested but never publish an image.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -51,6 +66,18 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check release tag matches Home Assistant app version
+        id: ha
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^version: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' homeassistant-app/config.yaml)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "::error file=homeassistant-app/config.yaml::Release tag v$tag does not match version \"$version\" in homeassistant-app/config.yaml"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -75,8 +102,24 @@ jobs:
           context: .
           file: docker/Dockerfile
           target: prod
+          platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Build and push Home Assistant app image
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: ha
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/${{ github.repository }}-ha:${{ steps.ha.outputs.version }}
+          labels: |
+            ${{ steps.meta.outputs.labels }}
+            io.hass.version=${{ steps.ha.outputs.version }}
+          cache-from: type=gha

@@ -1,0 +1,46 @@
+# Home Assistant app (add-on) definition.
+# Bump "version" to release: CI publishes ghcr.io/jschutte27/volunteer-checkin-ha:<version>.
+name: Volunteer Check-In
+version: "0.1.0"
+slug: volunteer_checkin
+description: Volunteer kiosk check-in/out with an admin panel and reports
+url: https://github.com/jschutte27/volunteer-checkin
+arch:
+  - amd64
+image: ghcr.io/jschutte27/volunteer-checkin-ha
+startup: application
+boot: auto
+# Stop briefly during backups so the SQLite database is copied consistently.
+backup: cold
+ports:
+  8080/tcp: 8080
+ports_description:
+  8080/tcp: Web interface (kiosk and admin)
+webui: "http://[HOST]:[PORT:8080]/admin"
+# Lets the app read credentials from the official MariaDB app, if you use it.
+services:
+  - mysql:want
+options:
+  app_url: ""
+  admin_emails: []
+  google_client_id: ""
+  google_client_secret: ""
+  database: sqlite
+  trusted_proxies: "*"
+  log_level: info
+schema:
+  app_url: url
+  admin_emails:
+    - email
+  google_client_id: str?
+  google_client_secret: password?
+  database: list(sqlite|mariadb_addon|external)
+  db_name: str?
+  db_host: str?
+  db_port: port?
+  db_user: str?
+  db_password: password?
+  timezone: str?
+  trusted_proxies: str
+  log_level: list(debug|info|notice|warning|error)
+  debug: bool?
