@@ -3,6 +3,7 @@
 A web replacement for the Love INC Volunteer Check-In desktop app (VB.NET + SQL Server).
 
 - **Kiosk** (`/kiosk`): volunteers scan a badge or type their name, choose the ministry they're serving in, answer any screening questions, and check in. The same flow checks them out.
+- **Kiosk sign-up:** new volunteers tap "New here? Sign up" on the kiosk, enter their name (plus optional email and phone) and check in straight away. With "New sign-ups need approval" on, they can check in once; after that an admin must approve them (Volunteers shows a "waiting for approval" count). Both options are under Check-in settings.
 - **Volunteer self check-in** (`/me`): volunteers sign in with Google on their own phone, using the email on their volunteer record, and check in or out. Several volunteers can share one email (a family); they pick who is checking in. This can be turned off under Check-in settings.
 - **Admin** (`/admin`): Who is here, check-in history, volunteers, ministries, screening questions, the kiosk announcement, and paired kiosks. Sign-in is Google only, limited to an allow-list.
 - **Kiosk pairing:** a new kiosk shows a QR code. An admin scans it on a phone, signs in, types the 6-character code shown on the kiosk and approves the device. The kiosk then gets a long-lived device cookie that only works for the kiosk screens, and admins can revoke it.
@@ -39,10 +40,12 @@ Demo badges: `V0001` (Jane Doe) and `V0002` (John Smith).
 1. In Google Cloud Console, go to **APIs & Services → Credentials → Create OAuth client ID** and choose **Web application**.
 2. Under **Authorised redirect URIs**, add `https://<your-host>/auth/google/callback`. For local use also add `http://localhost:8080/auth/google/callback`.
 3. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-4. List the admin accounts in `ADMIN_EMAILS`, comma-separated. Access is checked on every request, so removing an address takes effect immediately.
+4. List at least one admin in `ADMIN_EMAILS`, comma-separated. These "owner" admins can always sign in and can't be removed in the UI. Other admins are added under **Settings → Admins** in the admin panel. Access is checked on every request, so removing an admin takes effect immediately.
 5. **OAuth consent screen:** volunteers use ordinary Google accounts (gmail.com and others), so set the app's audience to **External** and **publish** it ("In production"). While it's in "Testing", only the test users you list can sign in. The app asks only for basic profile and email, so publishing doesn't need Google's verification review.
 
-Admins and volunteers use the same Google client. A volunteer sign-in never grants admin access; admin access comes only from `ADMIN_EMAILS`.
+Admins and volunteers use the same Google client. A volunteer sign-in never grants admin access; admin access comes only from `ADMIN_EMAILS` or **Settings → Admins**.
+
+Volunteers without a Google account can sign in at `/me` with a one-time code sent to their email (see Email below).
 
 ## Production
 
@@ -76,6 +79,8 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 **In the admin panel** (Settings menu, stored in the database):
 
 - **Branding:** logo (PNG, JPG, WebP or GIF, up to 1 MB), title and tagline, shown on the kiosk and admin panel. The logo is stored in the database, so containers need no shared storage.
+- **Admins:** who can use the admin panel, and whether each admin gets an email when someone signs up on a kiosk. Admins sign in with Google using the address entered here.
+- **Email:** the SMTP server for outgoing mail (sign-in codes, sign-up notices), with a **Send test email** button. Saved values override the `MAIL_*` environment variables; the password is stored encrypted with `APP_KEY`. With no SMTP server, mail is only written to the log and the emailed-code sign-in is hidden.
 - **Check-in settings:** the values below. The env variables are only defaults until someone saves the page.
 
 | Setting | Env default | Meaning |
@@ -89,12 +94,14 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | Read the result out loud | `KIOSK_SPEECH_ENABLED` (true) | Browser text-to-speech (Web Speech API); the voice depends on the device |
 | Volume | `KIOSK_AUDIO_VOLUME` (80) | Percent, for tones and speech |
 | Speaking speed | `KIOSK_SPEECH_RATE` (100) | Percent of normal speed |
+| Allow sign-in with an emailed code | `CHECKIN_EMAIL_CODE_SIGN_IN_ENABLED` (true) | Volunteers can sign in at `/me` with a 6-digit code emailed to them (expires in 10 minutes, single use, 5 tries, rate limited) |
 
 **Environment only** (security- or deployment-related):
 
 | Variable | Meaning |
 |---|---|
-| `ADMIN_EMAILS` | Google accounts allowed into `/admin`. Kept out of the admin panel so nobody can lock everyone out. |
+| `ADMIN_EMAILS` | Owner admins: always allowed into `/admin` and not removable in the panel, so nobody can lock everyone out. Add other admins under Settings → Admins. |
+| `MAIL_*` | Default SMTP settings (`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`). Optional: the Email page can set them instead. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
 | `APP_TIMEZONE` | Local timezone. Times are stored in it, and reports group days by it. |
 | `TRUSTED_PROXIES` | Proxies whose `X-Forwarded-*` headers are trusted (default `*`) |

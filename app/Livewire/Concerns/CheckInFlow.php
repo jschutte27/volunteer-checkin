@@ -59,7 +59,11 @@ trait CheckInFlow
         $this->outcome = null;
         unset($this->volunteer);
 
-        $this->step = $volunteer->openVisit ? 'checkout' : 'ministry';
+        $this->step = match (true) {
+            (bool) $volunteer->openVisit => 'checkout',
+            app(CheckInService::class)->awaitingApproval($volunteer) => 'pending',
+            default => 'ministry',
+        };
     }
 
     #[Computed]
@@ -158,7 +162,10 @@ trait CheckInFlow
         $result = $service->checkIn($volunteer, $ministry, $this->answers, $this->checkInKiosk(), $this->checkInMethod());
 
         if ($result->passed()) {
-            $this->finish('success', "Welcome, {$volunteer->first_name}!", "You're checked in to {$ministry->name}. Thank you for being here!");
+            $note = $volunteer->isPendingApproval() && app(\App\Support\CheckInSettings::class)->enabled('signup_requires_approval')
+                ? ' A staff member will confirm your registration before your next visit.'
+                : '';
+            $this->finish('success', "Welcome, {$volunteer->first_name}!", "You're checked in to {$ministry->name}. Thank you for being here!{$note}");
         } else {
             $this->finish('warning', 'Not checked in', $result->failureMessage());
         }

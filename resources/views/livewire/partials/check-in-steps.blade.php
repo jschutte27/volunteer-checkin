@@ -19,7 +19,18 @@
                 </div>
                 @break
 
-            {{-- ===== Ministry ===== --}}
+            {{-- ===== Signed up but not yet approved (after their first visit) ===== --}}
+    @case('pending')
+        <section class="outcome outcome-warning">
+            <h1>Hi {{ $this->volunteer?->first_name }}!</h1>
+            <p class="lead">Your registration is waiting for a staff member to approve it. Please see a staff member before checking in.</p>
+        </section>
+        <div class="actions">
+            <button type="button" class="btn btn-primary" wire:click="startOver">OK</button>
+        </div>
+        @break
+
+    {{-- ===== Ministry ===== --}}
             @case('ministry')
                 <h1>Where are you serving today, {{ $this->volunteer?->first_name }}?</h1>
 

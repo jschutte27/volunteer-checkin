@@ -178,6 +178,23 @@ Gotchas found:
 - Toggle: Check-in settings → "Let volunteers check in on their own phone" (default on).
 - The Google OAuth consent screen must be External and published for volunteers' personal accounts.
 
+## Status (2026-12-22): kiosk sign-up with optional approval
+
+- Kiosk "New here? Sign up" creates a volunteer (`signed_up_at` set). If the email matches an active volunteer, that record is reused; a deactivated volunteer's email is refused.
+- `volunteers.approved_at` / `approved_by`. Staff-created volunteers are auto-approved (model `creating` hook), and the migration backfilled existing rows.
+- `CheckInService::awaitingApproval()`: pending, approval required, and at least one previous visit -> blocked. The first check-in is allowed; check-out is always allowed. Enforced in the service and shown as a `pending` step on the kiosk and the phone.
+- Admin: Volunteers menu badge (pending count), Status column, Approval filter, Approve (row, bulk, view page).
+- Settings (Check-in settings → Sign-up): `kiosk_signup_enabled` and `signup_requires_approval`, both on by default.
+- Not built: emailing admins about new sign-ups (mail isn't configured), duplicate-name detection. (Both added 2026-12-23, below.)
+
+## Status (2026-12-23): duplicate check, admins in DB, email, emailed sign-in codes
+
+- Kiosk sign-up: `CheckInService::possibleMatches()` (first initial + first 3 letters of last name, swapped names, same email; active volunteers only). The kiosk shows a `signup-match` step ("Is one of these you?"); the offered ids are `#[Locked]` and checked. An exact active email match still reuses that record without asking.
+- Admins: `users.is_admin`, `notify_signups`, `added_by`. `ADMIN_EMAILS` = owner admins (always allowed, not removable, auto-listed). Settings → Admins (`AdminResource`) adds/removes admins; "remove" clears `is_admin` (row kept). You can't remove yourself or an owner. Google login uses the pre-created row for the email.
+- Sign-up notice: `VolunteerSignedUp` notification (mail) to admins with `notify_signups`, sent synchronously in `CheckInService::signUp`; failures are logged, never shown on the kiosk.
+- Email: `App\Support\MailSettings`. Settings → Email stores SMTP in `settings` (password `Crypt`-encrypted) and overrides `MAIL_*`; applied when `mail.manager` is resolved. Security: starttls (scheme smtp, auto TLS), ssl (smtps), none (auto_tls off). "Send test email" sends to the signed-in admin. Not exposed as Home Assistant options; the Email page covers it.
+- Emailed codes: `EmailCodeSignIn` + `volunteer_login_codes` (HMAC of email|code keyed with APP_KEY). 6 digits, 10 min, single use, newest code only, 5 tries per code, 5 sends per email per hour, 20 sends / 30 verifies per IP per hour. Same response whether or not the email is a volunteer. Hidden when the mailer is `log` or the `email_code_sign_in_enabled` toggle is off. Expired codes pruned daily.
+
 ## Next steps
 
 1. Create the Google OAuth client and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then try a real admin login.

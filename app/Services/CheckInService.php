@@ -6,13 +6,18 @@ use App\Models\AutoCheckoutRun;
 use App\Models\Kiosk;
 use App\Models\Ministry;
 use App\Models\ScreeningQuestion;
+use App\Models\User;
 use App\Models\Visit;
 use App\Models\Volunteer;
+use App\Notifications\VolunteerSignedUp;
 use App\Support\CheckInResult;
 use App\Support\CheckInSettings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
+use Throwable;
 
 class CheckInService
 {
@@ -31,6 +36,10 @@ class CheckInService
     {
         if (! $volunteer->active) {
             throw new InvalidArgumentException('Volunteer is not active.');
+        }
+
+        if ($this->awaitingApproval($volunteer)) {
+            throw new InvalidArgumentException('Volunteer is waiting for approval.');
         }
 
         if (! $ministry->active) {
@@ -78,6 +87,96 @@ class CheckInService
 
             return new CheckInResult($visit, $failed->values());
         });
+    }
+
+    /**
+     * A self sign-up that isn't approved yet may check in once (their first
+     * visit); after that they're blocked until an admin approves them.
+     */
+    public function awaitingApproval(Volunteer $volunteer): bool
+    {
+        return $volunteer->isPendingApproval()
+            && $this->settings->enabled('signup_requires_approval')
+            && $volunteer->visits()->exists();
+    }
+
+    /**
+     * Register a new volunteer from the kiosk. If the email already belongs to
+     * an active volunteer, that record is returned instead of a duplicate.
+     *
+     * @param  array{first_name: string, last_name: string, email?: ?string, cell_phone?: ?string}  $data
+     */
+    public function signUp(array $data): Volunteer
+    {
+        $email = filled($data['email'] ?? null) ? strtolower(trim($data['email'])) : null;
+
+        if ($email && ($existing = Volunteer::active()->where('email', $email)->first())) {
+            return $existing;
+        }
+
+        $volunteer = Volunteer::create([
+            'first_name' => trim($data['first_name']),
+            'last_name' => trim($data['last_name']),
+            'email' => $email,
+            'cell_phone' => filled($data['cell_phone'] ?? null) ? trim($data['cell_phone']) : null,
+            'active' => true,
+            'signed_up_at' => now(),
+            'approved_at' => $this->settings->enabled('signup_requires_approval') ? null : now(),
+        ]);
+
+        $this->notifyAdminsOfSignup($volunteer);
+
+        return $volunteer;
+    }
+
+    /** Email admins who asked to hear about sign-ups. Never blocks the kiosk. */
+    private function notifyAdminsOfSignup(Volunteer $volunteer): void
+    {
+        $admins = User::admins()->where('notify_signups', true)->whereNotNull('email')->get();
+        if ($admins->isEmpty()) {
+            return;
+        }
+
+        try {
+            Notification::send($admins, new VolunteerSignedUp($volunteer, $volunteer->approved_at === null));
+        } catch (Throwable $e) {
+            Log::warning('Could not email admins about a volunteer sign-up', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Existing volunteers who might be the person signing up, so the kiosk can
+     * ask "Is this you?" before creating a duplicate: same email, similar name
+     * (first initial + start of last name), or first/last name swapped.
+     *
+     * @return Collection<int, Volunteer>
+     */
+    public function possibleMatches(string $firstName, string $lastName, ?string $email = null, int $limit = 6): Collection
+    {
+        $first = trim($firstName);
+        $last = trim($lastName);
+        $like = fn (string $value) => str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value).'%';
+
+        if ($first === '' || $last === '') {
+            return collect();
+        }
+
+        return Volunteer::active()
+            ->where(function ($q) use ($first, $last, $email, $like) {
+                $q->where(fn ($q) => $q
+                    ->where('first_name', 'like', $like(mb_substr($first, 0, 1)))
+                    ->where('last_name', 'like', $like(mb_substr($last, 0, 3))))
+                  ->orWhere(fn ($q) => $q
+                    ->where('first_name', 'like', $like(mb_substr($last, 0, 3)))
+                    ->where('last_name', 'like', $like(mb_substr($first, 0, 3))));
+
+                if (filled($email)) {
+                    $q->orWhereRaw('lower(email) = ?', [strtolower(trim($email))]);
+                }
+            })
+            ->orderBy('last_name')->orderBy('first_name')
+            ->limit($limit)
+            ->get(['id', 'first_name', 'last_name']);
     }
 
     public function checkOut(Visit $visit, string $method = Visit::CHECKOUT_KIOSK): Visit

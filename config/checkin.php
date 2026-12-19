@@ -19,6 +19,13 @@ return [
 
     // Volunteers may sign in with Google on their own phone (/me) to check in/out.
     'self_check_in_enabled' => (bool) env('CHECKIN_SELF_CHECK_IN_ENABLED', true),
+    // Volunteers can also sign in at /me with a code emailed to them (needs email set up).
+    'email_code_sign_in_enabled' => (bool) env('CHECKIN_EMAIL_CODE_SIGN_IN_ENABLED', true),
+
+    'signup' => [
+        'enabled' => (bool) env('CHECKIN_SIGNUP_ENABLED', true),
+        'requires_approval' => (bool) env('CHECKIN_SIGNUP_REQUIRES_APPROVAL', true),
+    ],
 
     'kiosk' => [
         'cookie' => 'kiosk_device',

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- New volunteers can sign up on the kiosk. Optional approval: a new sign-up can check in once, then needs an admin to approve them. Both are switchable under Check-in settings → Sign-up.
+- Sign-up asks "Is one of these you?" when the name is similar to an existing volunteer's (or first and last name are swapped).
+- Admins are managed in the admin panel (Settings → Admins). The configured admin accounts are still always allowed. Each admin can choose to get an email for new sign-ups.
+- Email: set an SMTP server under Settings → Email, with a test button.
+- Volunteers can sign in on their phone with a 6-digit code emailed to them, so any email provider works, not just Google.
+- Wider "Hours by ministry" on the dashboard; "By day" on its own row in Reports.
+
 ## 0.2.0
 
 - Volunteers can check in and out on their own phone at `/me`, signing in with the Google account that matches the email on their volunteer record. Family members sharing an email choose who is checking in. Can be turned off under Check-in settings.

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Volunteer\EmailCodeController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Kiosk\ApprovePairingController;
@@ -29,6 +30,9 @@ Route::get('/auth/google/volunteer', [GoogleAuthController::class, 'redirectVolu
 Route::get('/me/sign-in', fn () => app(VolunteerSession::class)->check()
     ? redirect()->route('volunteer')
     : view('volunteer.sign-in'))->name('volunteer.sign-in');
+Route::post('/me/sign-in/email', [EmailCodeController::class, 'send'])->name('volunteer.code.send');
+Route::get('/me/sign-in/code', [EmailCodeController::class, 'show'])->name('volunteer.code');
+Route::post('/me/sign-in/code', [EmailCodeController::class, 'verify'])->name('volunteer.code.verify');
 Route::post('/me/sign-out', function () {
     app(VolunteerSession::class)->logout();
 

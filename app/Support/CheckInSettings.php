@@ -25,7 +25,10 @@ class CheckInSettings
      * On/off switches: key => [config path, label, help, section]
      */
     public const TOGGLES = [
+        'kiosk_signup_enabled' => ['checkin.signup.enabled', 'Let new volunteers sign up on the kiosk', 'Shows a "New here? Sign up" button on the kiosk start screen.', 'signup'],
+        'signup_requires_approval' => ['checkin.signup.requires_approval', 'New sign-ups need approval', 'A new volunteer can check in once straight away. After that they need an admin to approve them (Volunteers → Waiting for approval).', 'signup'],
         'self_check_in_enabled' => ['checkin.self_check_in_enabled', 'Let volunteers check in on their own phone', 'Volunteers sign in at /me with the Google account matching the email on their volunteer record.', 'self'],
+        'email_code_sign_in_enabled' => ['checkin.email_code_sign_in_enabled', 'Allow sign-in with an emailed code', 'Besides Google, volunteers can type their email and get a one-time 6-digit code. Works with any email provider. Needs email set up under Settings → Email.', 'self'],
         'kiosk_tones_enabled' => ['checkin.kiosk.audio.tones_enabled', 'Play a tone', 'A short chime after check-in or check-out (a lower one if screening fails).', 'audio'],
         'kiosk_speech_enabled' => ['checkin.kiosk.audio.speech_enabled', 'Read the result out loud', "Uses the kiosk browser's built-in text-to-speech. The voice depends on the device.", 'audio'],
     ];

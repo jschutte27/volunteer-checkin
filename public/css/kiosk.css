@@ -96,3 +96,22 @@ h1 { font-size: 2.1rem; margin: 0 0 20px; }
 .self-service .kiosk-header form { margin: 0; }
 .self-service-stats { margin-top: 28px; }
 a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Kiosk sign-up */
+.signup-cta { margin-top: 36px; border-top: 2px dashed #d9dee2; padding-top: 24px; }
+.signup-form label { display: block; font-weight: 600; margin-bottom: 18px; }
+.signup-form .search-input { margin-top: 6px; -webkit-user-select: text; user-select: text; }
+.signup-form .optional { font-weight: 400; color: var(--muted); font-size: .9em; }
+.signup-form .error { display: block; color: var(--warn); font-weight: 400; margin-top: 4px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .field-row { grid-template-columns: 1fr; } }
+
+/* Volunteer sign-in with an emailed code */
+.code-form { display: grid; gap: 8px; margin-top: 8px; text-align: left; }
+.code-form label { font-weight: 600; }
+.code-form input { font-size: 1.2rem; padding: 12px 14px; border: 2px solid #c9d1d8; border-radius: 10px; width: 100%; box-sizing: border-box; }
+.code-form input:focus { outline: none; border-color: var(--primary); }
+.code-input { font-size: 1.8rem !important; letter-spacing: .4em; text-align: center; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 20px 0 8px; }
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid #dfe4e8; }
+.link-button { background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; font: inherit; }

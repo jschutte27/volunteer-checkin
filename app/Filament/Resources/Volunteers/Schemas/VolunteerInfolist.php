@@ -35,6 +35,10 @@ class VolunteerInfolist
                         TextEntry::make('defaultMinistry.name')->label('Default ministry')->placeholder('-'),
                         TextEntry::make('lastMinistry.name')->label('Last ministry')->placeholder('-'),
                         TextEntry::make('last_checked_in_at')->label('Last check-in')->dateTime()->placeholder('Never'),
+                        TextEntry::make('signed_up_at')->label('Signed up on kiosk')->dateTime()->placeholder('Added by staff'),
+                        TextEntry::make('approved_at')->label('Approved')->dateTime()->placeholder('Waiting for approval')
+                            ->color(fn ($state) => $state ? null : 'warning'),
+                        TextEntry::make('approvedBy.email')->label('Approved by')->placeholder('-'),
                         TextEntry::make('comment')->placeholder('-')->columnSpanFull(),
                     ]),
                 Section::make('Totals')->columnSpanFull()

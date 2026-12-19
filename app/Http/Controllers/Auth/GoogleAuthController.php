@@ -68,8 +68,9 @@ class GoogleAuthController extends Controller
             return $this->fail("The account {$email} is not allowed to use the admin panel.");
         }
 
-        $user = User::where('google_id', $google->getId())->first()
-            ?? User::where('email', $email)->first()
+        // Prefer the row an admin pre-created for this email.
+        $user = User::where('email', $email)->first()
+            ?? User::where('google_id', $google->getId())->first()
             ?? new User;
 
         $user->fill([
@@ -78,6 +79,7 @@ class GoogleAuthController extends Controller
             'google_id' => $google->getId(),
             'avatar_url' => $google->getAvatar(),
             'last_login_at' => now(),
+            'is_admin' => true,
         ]);
         $user->email_verified_at ??= now();
         $user->save();

@@ -12,7 +12,7 @@
 | Option | What to enter |
 |---|---|
 | Public URL | The address people use, e.g. `https://checkin.example.org`. Must match what the browser shows. |
-| Admin Google accounts | Google accounts allowed into `/admin`. |
+| Admin Google accounts | Owner admins: always allowed into `/admin`. Add more admins later in the admin panel under **Settings → Admins**. |
 | Google client ID / secret | From Google Cloud Console (see below). |
 | Database | `sqlite` (default, stored with the app), `mariadb_addon` (the official MariaDB app), or `external`. |
 | Timezone | Leave empty to use Home Assistant's. |
@@ -39,9 +39,17 @@ The app listens on port **8080** (change the host port under *Network*).
 - Locally: `http://<home-assistant-ip>:8080/kiosk` and `/admin`.
 - From the internet: point your tunnel or reverse proxy (for example the Cloudflared app) at `http://<home-assistant-ip>:8080`, and set *Public URL* to the public `https://` address. Sign-in cookies are marked secure when the Public URL is `https://`, so use that address (not the local IP) to sign in.
 
+## New volunteers signing up on the kiosk
+
+The kiosk start screen has a **New here? Sign up** button. New volunteers enter their name (email and phone are optional) and check in right away. If **New sign-ups need approval** is on, they can check in once; after that they're asked to see a staff member until an admin approves them under **Volunteers** (the menu shows how many are waiting). Both switches are under **Settings → Check-in settings → Sign-up**. If the name looks like an existing volunteer's, the kiosk first asks "Is one of these you?" to avoid duplicates. Admins can get an email about each sign-up (Settings → Admins).
+
+## Email
+
+To send email (sign-in codes, sign-up notices to admins), enter your SMTP server in the admin panel under **Settings → Email** and use **Send test email**. Until then, mail is only written to the app's log.
+
 ## Volunteers checking in on their phone
 
-Volunteers open `<Public URL>/me` (or just the Public URL) on their phone and sign in with Google. The email on their volunteer record must match their Google account. Family members can share one email; they choose who is checking in. Turn this off under **Settings → Check-in settings** in the admin panel.
+Volunteers open `<Public URL>/me` (or just the Public URL) on their phone and sign in with Google, or (once email is set up) with a 6-digit code emailed to them. The email on their volunteer record must match. Family members can share one email; they choose who is checking in. Turn this off under **Settings → Check-in settings** in the admin panel.
 
 ## Kiosk setup
 

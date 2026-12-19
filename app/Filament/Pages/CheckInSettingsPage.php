@@ -66,9 +66,12 @@ class CheckInSettingsPage extends Page
             ->components([
                 Section::make('Check-in and kiosks')->columnSpanFull()->columns(2)
                     ->schema($numbers->except($audioKeys->all())->values()->all()),
+                Section::make('Sign-up')->columnSpanFull()
+                    ->description('New volunteers registering themselves on the kiosk.')
+                    ->schema($toggles->only(['kiosk_signup_enabled', 'signup_requires_approval'])->values()->all()),
                 Section::make('Volunteer self check-in')->columnSpanFull()
-                    ->description('Volunteers open '.url('/me').' on their phone, sign in with Google, and check in or out. Their volunteer record must have that Google email address.')
-                    ->schema($toggles->only(['self_check_in_enabled'])->values()->all()),
+                    ->description('Volunteers open '.url('/me').' on their phone, sign in with Google or an emailed code, and check in or out. Their volunteer record must have that email address.')
+                    ->schema($toggles->only(['self_check_in_enabled', 'email_code_sign_in_enabled'])->values()->all()),
                 Section::make('Kiosk audio')->columnSpanFull()
                     ->description('Feedback after someone checks in or out. Some browsers only play sound after the screen has been touched once since the page loaded.')
                     ->columns(2)

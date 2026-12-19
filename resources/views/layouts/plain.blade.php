@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('title', $branding->title())</title>
-    <link rel="stylesheet" href="{{ asset('css/kiosk.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('css/kiosk.css') }}?v=6">
     {{-- Theme colour from Admin → Branding (validated as #rrggbb). --}}
     <style>:root { {{ $branding->cssVariables() }} }</style>
 </head>

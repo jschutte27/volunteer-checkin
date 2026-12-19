@@ -16,7 +16,7 @@ class MinistryTotals extends TableWidget
 
     protected static ?int $sort = 4;
 
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = 'full';
 
     public function table(Table $table): Table
     {

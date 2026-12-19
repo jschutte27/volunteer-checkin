@@ -61,6 +61,24 @@ class VolunteerResource extends Resource
         ];
     }
 
+    /** Menu badge: self sign-ups waiting for approval. */
+    public static function getNavigationBadge(): ?string
+    {
+        $count = Volunteer::active()->pendingApproval()->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Waiting for approval';
+    }
+
     public static function getGloballySearchableAttributes(): array
     {
         return ['first_name', 'last_name', 'cell_phone', 'badge_code'];

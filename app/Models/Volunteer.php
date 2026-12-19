@@ -14,17 +14,51 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'first_name', 'last_name', 'badge_code', 'email', 'cell_phone', 'home_phone',
     'default_ministry_id', 'last_ministry_id', 'last_checked_in_at', 'active', 'comment', 'legacy_id',
+    'signed_up_at', 'approved_at', 'approved_by',
 ])]
 class Volunteer extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        // Volunteers added by staff are approved straight away; only kiosk
+        // sign-ups (signed_up_at set) can be left waiting for approval.
+        static::creating(function (Volunteer $volunteer) {
+            if ($volunteer->signed_up_at === null && $volunteer->approved_at === null) {
+                $volunteer->approved_at = now();
+            }
+        });
+    }
 
     protected function casts(): array
     {
         return [
             'active' => 'boolean',
             'last_checked_in_at' => 'datetime',
+            'signed_up_at' => 'datetime',
+            'approved_at' => 'datetime',
         ];
+    }
+
+    public function isPendingApproval(): bool
+    {
+        return $this->approved_at === null;
+    }
+
+    public function approve(?User $by = null): void
+    {
+        $this->forceFill(['approved_at' => now(), 'approved_by' => $by?->id])->save();
+    }
+
+    public function scopePendingApproval(Builder $query): void
+    {
+        $query->whereNull('approved_at');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     /** Stored lower-case so Google sign-in can match it exactly. */
