@@ -61,11 +61,15 @@ $env = [
     'GOOGLE_CLIENT_ID' => (string) $opt('google_client_id', ''),
     'GOOGLE_CLIENT_SECRET' => (string) $opt('google_client_secret', ''),
     'ADMIN_EMAILS' => implode(',', array_map('strval', (array) $opt('admin_emails', []))),
-    'TRUSTED_PROXIES' => (string) $opt('trusted_proxies', '*'),
+    // Empty = the app's default (Docker networks incl. Home Assistant's, and localhost).
+    'TRUSTED_PROXIES' => (string) $opt('trusted_proxies', ''),
 ];
 
 if ($env['GOOGLE_CLIENT_ID'] === '' || $env['GOOGLE_CLIENT_SECRET'] === '') {
     info('Google sign-in is not configured yet: set google_client_id and google_client_secret.');
+}
+if (trim($env['TRUSTED_PROXIES']) === '*') {
+    info('trusted_proxies is "*": anyone who can reach port 8080 directly can fake their IP address. Clear the option to trust only the NGINX proxy / Cloudflared apps and other Docker networks.');
 }
 if ($env['ADMIN_EMAILS'] === '') {
     info('No admin_emails set: nobody can sign in to the admin panel yet.');

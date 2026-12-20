@@ -56,7 +56,7 @@ docker build --target prod -t volunteer-checkin:prod -f docker/Dockerfile .
 ```
 
 - The container listens on plain HTTP **:8080** as a non-root user. Put the ingress/tunnel (which terminates HTTPS) in front of it, and set `APP_URL=https://…`.
-- Pass all settings as environment variables: `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `DB_*`, `GOOGLE_*`, `ADMIN_EMAILS`, `SESSION_SECURE_COOKIE=true`. Never bake `.env` into the image. The build deletes it.
+- Pass all settings as environment variables: `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `DB_*`, `GOOGLE_*`, `ADMIN_EMAILS`. Session cookies are secure-only automatically when `APP_URL` is https. Never bake `.env` into the image. The build deletes it.
 - Set `RUN_MIGRATIONS=true` on one instance to run migrations at start-up, or run `php artisan migrate --force` as a separate job.
 - Run the same image a second time with the command `php artisan schedule:work` for the scheduler (auto check-out).
 - Health check: `GET /up`.
@@ -104,7 +104,7 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | `MAIL_*` | Default SMTP settings (`MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`). Optional: the Email page can set them instead. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
 | `APP_TIMEZONE` | Local timezone. Times are stored in it, and reports group days by it. |
-| `TRUSTED_PROXIES` | Proxies whose `X-Forwarded-*` headers are trusted (default `*`) |
+| `TRUSTED_PROXIES` | Proxies whose `X-Forwarded-*` headers are trusted, comma-separated IPs/CIDRs. Default: localhost and Docker networks (`172.16.0.0/12`), which covers a proxy or tunnel container (and Home Assistant's NGINX proxy and Cloudflared apps). List a proxy on another host explicitly. Avoid `*`: anyone who can reach the port directly could fake their IP. |
 
 ## Reports
 

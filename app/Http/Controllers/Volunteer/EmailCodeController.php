@@ -23,7 +23,7 @@ class EmailCodeController extends Controller
         $email = $request->validate(['email' => ['required', 'email', 'max:255']])['email'];
 
         if (! $this->codes->send($email, $request->ip())) {
-            return back()->withInput()->withErrors(['email' => 'Too many codes requested. Please wait a while and try again.']);
+            return back()->withInput()->withErrors(['email' => 'Too many codes requested or wrong codes entered. Please try again later, or sign in with Google.']);
         }
 
         $request->session()->put(self::SESSION_EMAIL, strtolower(trim($email)));

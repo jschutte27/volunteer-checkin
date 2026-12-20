@@ -46,6 +46,8 @@ CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
 
 # ---- ha: Home Assistant app (settings from /data/options.json) ----
 FROM prod AS ha
+# Starts as root only to read /data/options.json and prepare /data; run.sh
+# then runs migrations, the scheduler and the web server as www-data.
 USER root
 COPY docker/ha/options-to-env.php /usr/local/lib/ha/options-to-env.php
 COPY docker/ha/run.sh /usr/local/bin/ha-run.sh

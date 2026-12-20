@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Volunteers\Pages;
 
 use App\Filament\Resources\Volunteers\VolunteerResource;
 use App\Models\Volunteer;
+use App\Support\VolunteerSession;
+use Filament\Notifications\Notification;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Support\Icons\Heroicon;
@@ -23,6 +25,18 @@ class ViewVolunteer extends ViewRecord
                 ->requiresConfirmation()
                 ->modalDescription('They signed up on the kiosk. Approving lets them keep checking in.')
                 ->action(fn (Volunteer $record) => $record->approve(auth()->user())),
+            Action::make('signOutPhones')
+                ->label('Sign out phones')
+                ->icon(Heroicon::OutlinedDevicePhoneMobile)
+                ->color('gray')
+                ->visible(fn (Volunteer $record) => VolunteerSession::deviceCount($record->email) > 0)
+                ->requiresConfirmation()
+                ->modalDescription(fn (Volunteer $record) => 'Ends self check-in on every phone signed in with '.$record->email
+                    .' ('.VolunteerSession::deviceCount($record->email).' signed in). Anyone else sharing this email is signed out too. They can sign in again with Google or an emailed code.')
+                ->action(function (Volunteer $record) {
+                    $count = VolunteerSession::revokeAll($record->email);
+                    Notification::make()->title("Signed out {$count} ".str('phone')->plural($count))->success()->send();
+                }),
             EditAction::make(),
         ];
     }

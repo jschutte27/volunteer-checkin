@@ -82,7 +82,7 @@ class KioskScreenTest extends TestCase
         $m = Ministry::factory()->create();
 
         $this->kiosk()
-            ->call('selectVolunteer', $vol->id)
+            ->set('search', $vol->first_name)->call('selectVolunteer', $vol->id)
             ->call('chooseMinistry', $m->id)
             ->assertSet('step', 'done');
 
@@ -96,7 +96,7 @@ class KioskScreenTest extends TestCase
         $q = ScreeningQuestion::factory()->create(['expected_answer' => true]);
 
         $this->kiosk()
-            ->call('selectVolunteer', $vol->id)
+            ->set('search', $vol->first_name)->call('selectVolunteer', $vol->id)
             ->call('chooseMinistry', $m->id)
             ->call('answer', $q->id, false)
             ->call('complete')
@@ -111,5 +111,20 @@ class KioskScreenTest extends TestCase
         $this->expectException(\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException::class);
 
         $this->kiosk()->set('volunteerId', 1);
+    }
+
+    public function test_only_volunteers_listed_for_the_search_can_be_selected(): void
+    {
+        $shown = Volunteer::factory()->create(['first_name' => 'Alice', 'last_name' => 'Able']);
+        $hidden = Volunteer::factory()->create(['first_name' => 'Zack', 'last_name' => 'Zed']);
+
+        $this->kiosk()
+            ->call('selectVolunteer', $hidden->id)          // nothing searched
+            ->assertSet('step', 'start')->assertSet('volunteerId', null)
+            ->set('search', 'Alice')
+            ->call('selectVolunteer', $hidden->id)          // not in the results
+            ->assertSet('step', 'start')->assertSet('volunteerId', null)
+            ->call('selectVolunteer', $shown->id)
+            ->assertSet('volunteerId', $shown->id);
     }
 }

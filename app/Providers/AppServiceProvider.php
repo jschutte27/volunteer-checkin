@@ -6,6 +6,9 @@ use App\Support\Branding;
 use App\Support\CheckInSettings;
 use App\Support\MailSettings;
 use App\Support\Settings;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -34,6 +37,10 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        // Each unpaired, cookie-less visit to /kiosk/pair creates a pairing
+        // request row, so limit how fast one address can do that.
+        RateLimiter::for('kiosk-pair', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         // SMTP settings saved in the admin panel override MAIL_* env vars.
         // Applied only when mail is first used, so normal requests skip it.

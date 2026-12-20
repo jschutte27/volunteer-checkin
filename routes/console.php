@@ -16,3 +16,4 @@ Schedule::command('checkin:auto-checkout')->everyFifteenMinutes()->withoutOverla
 // Clean up expired QR pairing requests.
 Schedule::call(fn () => \App\Models\KioskPairing::where('expires_at', '<', now()->subDay())->delete())->daily();
 Schedule::call(fn () => \App\Models\VolunteerLoginCode::where('expires_at', '<', now()->subDay())->delete())->daily();
+Schedule::call(fn () => \App\Models\VolunteerDevice::where('expires_at', '<', now())->delete())->daily();

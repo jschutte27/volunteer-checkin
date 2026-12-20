@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1
+
+Security hardening:
+
+- Security headers on every page: the app can't be framed by other sites (clickjacking), plus `nosniff`, a referrer policy and HSTS over https.
+- Phone sign-ins are now revocable: signing out ends that phone's access everywhere, and admins can **Sign out phones** on a volunteer's page. Volunteers need to sign in again once after this update.
+- Emailed codes: after 15 wrong codes in a day, code sign-in pauses for that email for a day (Google sign-in still works).
+- Trusted proxies now default to Docker networks (the NGINX proxy and Cloudflared apps) instead of `*`. Clear the option if it still says `*`.
+- Session cookies are secure-only automatically when the Public URL is https.
+- The kiosk only lets you pick people shown for the current search; the pairing page is rate limited.
+- The app now runs as an unprivileged user instead of root (only the start-up step that reads the configuration runs as root). Existing data is handed over automatically.
+
 ## 0.3.0
 
 - New volunteers can sign up on the kiosk. Optional approval: a new sign-up can check in once, then needs an admin to approve them. Both are switchable under Check-in settings → Sign-up.
