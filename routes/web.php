@@ -43,7 +43,7 @@ Route::livewire('/me', VolunteerScreen::class)
     ->name('volunteer');
 
 // Kiosk: QR pairing for unpaired devices.
-Route::get('/kiosk/pair', [PairingController::class, 'show'])->name('kiosk.pair');
+Route::get('/kiosk/pair', [PairingController::class, 'show'])->middleware('throttle:kiosk-pair')->name('kiosk.pair');
 Route::get('/kiosk/pair/status', [PairingController::class, 'status'])
     ->middleware('throttle:60,1')
     ->name('kiosk.pair.status');

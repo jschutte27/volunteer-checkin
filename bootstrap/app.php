@@ -13,7 +13,13 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // HTTPS is terminated by the ingress/tunnel in front of the container.
-        $middleware->trustProxies(at: env('TRUSTED_PROXIES', '*'));
+        // Trust X-Forwarded-* only from Docker networks and localhost by default
+        // (see App\Support\Proxies), so clients connecting directly can't fake
+        // their IP. Override with TRUSTED_PROXIES (comma-separated
+        // IPs/CIDRs, or "*" to trust everyone, which is unsafe if the port is reachable).
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES') ?: \App\Support\Proxies::DEFAULT);
+
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
         // The kiosk device cookie holds a secret, so keep it encrypted (the default),
         // and send guests to the Google sign-in page.

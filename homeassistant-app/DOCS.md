@@ -38,6 +38,7 @@ The app listens on port **8080** (change the host port under *Network*).
 
 - Locally: `http://<home-assistant-ip>:8080/kiosk` and `/admin`.
 - From the internet: point your tunnel or reverse proxy (for example the Cloudflared app) at `http://<home-assistant-ip>:8080`, and set *Public URL* to the public `https://` address. Sign-in cookies are marked secure when the Public URL is `https://`, so use that address (not the local IP) to sign in.
+- **Trusted proxies:** leave empty. The NGINX proxy and Cloudflared apps are then trusted automatically, so the app sees visitors' real IP addresses (from `X-Forwarded-For`), and nobody connecting to port 8080 directly can fake theirs. If you installed an earlier version, the option may still say `*`: clear it. If your proxy runs on another machine, enter its IP address.
 
 ## New volunteers signing up on the kiosk
 

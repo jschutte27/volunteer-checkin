@@ -15,10 +15,11 @@ use Throwable;
 /**
  * "Email me a code" sign-in for volunteers.
  *
- * A 6-digit code has a million possibilities. With 5 guesses per code, codes
- * expiring after 10 minutes, a limited number of codes per email per hour and
- * guesses limited per IP, the chance of guessing one is negligible. Only an
- * HMAC (keyed with APP_KEY) of the code is stored.
+ * A 6-digit code has a million possibilities. Guessing is limited to 5 tries
+ * per code and MAX_FAILURES_PER_DAY wrong codes per email per day (after that,
+ * code sign-in is paused for that email for a day; Google still works), so a
+ * year of constant guessing has well under a 1% chance against one volunteer.
+ * Codes expire after 10 minutes and only an HMAC (keyed with APP_KEY) is stored.
  */
 class EmailCodeSignIn
 {
@@ -27,6 +28,8 @@ class EmailCodeSignIn
     public const TTL_MINUTES = 10;
 
     public const MAX_ATTEMPTS = 5;
+
+    public const MAX_FAILURES_PER_DAY = 15;
 
     public function __construct(private CheckInSettings $settings, private MailSettings $mail) {}
 
@@ -45,6 +48,10 @@ class EmailCodeSignIn
     public function send(string $email, ?string $ip): bool
     {
         $email = strtolower(trim($email));
+
+        if ($this->lockedOut($email)) {
+            return false;
+        }
 
         foreach (['email:'.sha1($email) => 5, 'ip:'.$ip => 20] as $key => $perHour) {
             if (RateLimiter::tooManyAttempts('code-send:'.$key, $perHour)) {
@@ -86,25 +93,41 @@ class EmailCodeSignIn
         $code = preg_replace('/\D/', '', $code);
 
         $ipKey = 'code-verify:ip:'.$ip;
-        if (RateLimiter::tooManyAttempts($ipKey, 30)) {
+        if (RateLimiter::tooManyAttempts($ipKey, 30) || $this->lockedOut($email)) {
             return false;
         }
         RateLimiter::hit($ipKey, 3600);
 
         $record = VolunteerLoginCode::usable()->where('email', $email)->latest('id')->first();
         if (! $record || $record->attempts >= self::MAX_ATTEMPTS) {
+            RateLimiter::hit($this->failureKey($email), 86400);
+
             return false;
         }
 
         $record->increment('attempts');
 
         if (strlen($code) !== self::DIGITS || ! hash_equals($record->code_hash, $this->hash($email, $code))) {
+            RateLimiter::hit($this->failureKey($email), 86400);
+
             return false;
         }
 
         $record->update(['used_at' => now()]);
+        RateLimiter::clear($this->failureKey($email));
 
         return Volunteer::idsForEmail($email)->isNotEmpty();
+    }
+
+    /** Too many wrong codes for this email today: pause code sign-in for it. */
+    public function lockedOut(string $email): bool
+    {
+        return RateLimiter::tooManyAttempts($this->failureKey(strtolower(trim($email))), self::MAX_FAILURES_PER_DAY);
+    }
+
+    private function failureKey(string $email): string
+    {
+        return 'code-verify:email:'.sha1($email);
     }
 
     private function hash(string $email, string $code): string

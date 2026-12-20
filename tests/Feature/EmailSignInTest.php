@@ -177,4 +177,28 @@ class EmailSignInTest extends TestCase
 
         Livewire::test(EmailSettingsPage::class)->assertOk()->callAction('sendTest')->assertNotified();
     }
+
+    public function test_too_many_wrong_codes_in_a_day_pauses_code_sign_in_for_that_email(): void
+    {
+        Volunteer::factory()->create(['email' => 'vera@example.org']);
+
+        // 3 codes x 5 wrong guesses = 15 failures.
+        for ($round = 0; $round < 3; $round++) {
+            $this->requestCode();
+            $wrong = str_pad((string) (((int) $this->sentCode + 1) % 1000000), 6, '0', STR_PAD_LEFT);
+            for ($i = 0; $i < 5; $i++) {
+                $this->post('/me/sign-in/code', ['code' => $wrong]);
+            }
+        }
+
+        // No more codes today, and even a correct code would be refused.
+        $this->post('/me/sign-in/email', ['email' => 'vera@example.org'])->assertSessionHasErrors('email');
+        $this->assertTrue(app(\App\Services\EmailCodeSignIn::class)->lockedOut('vera@example.org'));
+
+        $this->travel(25)->hours();
+        $this->assertFalse(app(\App\Services\EmailCodeSignIn::class)->lockedOut('vera@example.org'));
+        Mail::fake();
+        $this->requestCode();
+        $this->post('/me/sign-in/code', ['code' => $this->sentCode])->assertRedirect('/me');
+    }
 }

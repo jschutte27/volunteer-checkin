@@ -28,7 +28,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     private function signInAs(string $email): void
     {
-        session()->put('volunteer_auth', ['email' => $email]);
+        app(\App\Support\VolunteerSession::class)->login($email);
     }
 
     public function test_guests_are_sent_to_the_sign_in_page(): void
@@ -155,12 +155,43 @@ class VolunteerSelfCheckInTest extends TestCase
     {
         Volunteer::factory()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
 
-        $this->withCookie('volunteer_remember', json_encode(['email' => 'jane@example.org', 'until' => now()->addDay()->timestamp]))
-            ->get('/me')->assertOk()->assertSee('Jane');
-
+        $this->signInAs('jane@example.org');
+        $token = \Illuminate\Support\Facades\Cookie::queued('volunteer_remember')->getValue();
         session()->flush();
-        $this->withCookie('volunteer_remember', json_encode(['email' => 'jane@example.org', 'until' => now()->subDay()->timestamp]))
+
+        $this->withCookie('volunteer_remember', $token)->get('/me')->assertOk()->assertSee('Jane');
+
+        // The old cookie format (just an email) and made-up tokens don't work.
+        session()->flush();
+        $this->withCookie('volunteer_remember', json_encode(['email' => 'jane@example.org', 'until' => now()->addDay()->timestamp]))
             ->get('/me')->assertRedirect('/me/sign-in');
+
+        // Expired.
+        session()->flush();
+        $this->travel(61)->days();
+        $this->withCookie('volunteer_remember', $token)->get('/me')->assertRedirect('/me/sign-in');
+    }
+
+    public function test_admin_can_sign_out_a_volunteers_phones(): void
+    {
+        $jane = Volunteer::factory()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
+        $this->signInAs('jane@example.org');
+        $token = \Illuminate\Support\Facades\Cookie::queued('volunteer_remember')->getValue();
+        $this->get('/me')->assertOk();
+        $volunteerSession = session()->all();
+
+        $this->actingAs(\App\Models\User::factory()->create(['email' => 'admin@example.org']));
+        \Livewire\Livewire::test(\App\Filament\Resources\Volunteers\Pages\ViewVolunteer::class, ['record' => $jane->getRouteKey()])
+            ->assertActionVisible('signOutPhones')
+            ->callAction('signOutPhones')
+            ->assertNotified();
+        $this->assertDatabaseCount('volunteer_devices', 0);
+
+        // Both the open session and the remembered cookie stop working.
+        auth()->logout();
+        $this->withSession($volunteerSession)->get('/me')->assertRedirect('/me/sign-in');
+        session()->flush();
+        $this->withCookie('volunteer_remember', $token)->get('/me')->assertRedirect('/me/sign-in');
     }
 
     public function test_sign_out(): void
@@ -168,8 +199,12 @@ class VolunteerSelfCheckInTest extends TestCase
         Volunteer::factory()->create(['email' => 'jane@example.org']);
         $this->signInAs('jane@example.org');
 
+        $token = \Illuminate\Support\Facades\Cookie::queued('volunteer_remember')->getValue();
+
         $this->post('/me/sign-out')->assertRedirect('/me/sign-in');
         $this->get('/me')->assertRedirect('/me/sign-in');
+        $this->assertDatabaseCount('volunteer_devices', 0);
+        $this->withCookie('volunteer_remember', $token)->get('/me')->assertRedirect('/me/sign-in');
     }
 
     public function test_can_be_turned_off(): void

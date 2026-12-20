@@ -195,6 +195,16 @@ Gotchas found:
 - Email: `App\Support\MailSettings`. Settings → Email stores SMTP in `settings` (password `Crypt`-encrypted) and overrides `MAIL_*`; applied when `mail.manager` is resolved. Security: starttls (scheme smtp, auto TLS), ssl (smtps), none (auto_tls off). "Send test email" sends to the signed-in admin. Not exposed as Home Assistant options; the Email page covers it.
 - Emailed codes: `EmailCodeSignIn` + `volunteer_login_codes` (HMAC of email|code keyed with APP_KEY). 6 digits, 10 min, single use, newest code only, 5 tries per code, 5 sends per email per hour, 20 sends / 30 verifies per IP per hour. Same response whether or not the email is a volunteer. Hidden when the mailer is `log` or the `email_code_sign_in_enabled` toggle is off. Expired codes pruned daily.
 
+## Status (2026-12-23): security review fixes
+
+- `SecurityHeaders` middleware (appended globally): X-Frame-Options SAMEORIGIN, CSP `frame-ancestors 'self'; base-uri 'self'; object-src 'none'` (no script CSP: Filament/Livewire need inline scripts), nosniff, Referrer-Policy, Permissions-Policy, HSTS when secure.
+- Volunteer phone sessions: `volunteer_devices` (sha256 token hash, 60 days). Session and cookie are checked against the row on every request; sign-out deletes it; ViewVolunteer "Sign out phones" deletes all for the email. Old v0.3.0 cookies are ignored.
+- Emailed codes: `MAX_FAILURES_PER_DAY` (15) wrong codes per email per day -> no sends or verifies for that email for 24 h.
+- `TRUSTED_PROXIES` default `App\Support\Proxies::DEFAULT` = 127.0.0.1, ::1, 172.16.0.0/12 (Docker + HA hassio network). HA option optional; the start-up log warns on `*`. Client IP comes from X-Forwarded-For (Cloudflare sets it); CF-Connecting-IP is not read.
+- `session.secure` defaults to true when APP_URL is https.
+- Kiosk `selectVolunteer` accepts only ids in the current search results; badge scans and "Is this you?" use the private `startFor`. `/kiosk/pair` throttled to 10/min per IP.
+- HA image: `run.sh` starts as root (options.json, app key, chown of /data and the SQLite files), then runs artisan, the scheduler loop and FrankenPHP as www-data via `setpriv --no-new-privs`; no root process remains. Tested locally: fresh install, and upgrade from the published 0.3.0 image's root-owned /data.
+
 ## Next steps
 
 1. Create the Google OAuth client and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then try a real admin login.

@@ -78,21 +78,30 @@ class KioskScreen extends Component
 
         $byBadge = Volunteer::active()->where('badge_code', $term)->first();
         if ($byBadge) {
-            $this->selectVolunteer($byBadge->id);
+            $this->startFor($byBadge->id);
 
             return;
         }
 
         if ($this->matches->count() === 1) {
-            $this->selectVolunteer($this->matches->first()->id);
+            $this->startFor($this->matches->first()->id);
         }
     }
 
+    /** Tapping a name: only people listed for the current search can be chosen. */
     public function selectVolunteer(int $id): void
+    {
+        if ($this->step === 'start' && $this->matches->contains('id', $id)) {
+            $this->startFor($id);
+        }
+    }
+
+    private function startFor(int $id): void
     {
         $volunteer = Volunteer::active()->find($id);
         if ($volunteer) {
             $this->search = '';
+            unset($this->matches);
             $this->beginFor($volunteer);
         }
     }
@@ -163,7 +172,7 @@ class KioskScreen extends Component
     public function useExistingVolunteer(int $id): void
     {
         if ($this->step === 'signup-match' && in_array($id, $this->signupMatchIds, true)) {
-            $this->selectVolunteer($id);
+            $this->startFor($id);
             $this->reset('firstName', 'lastName', 'email', 'phone', 'signupMatchIds');
         }
     }

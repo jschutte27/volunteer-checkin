@@ -33,7 +33,7 @@ configuration:
     description: Leave empty to use Home Assistant's timezone.
   trusted_proxies:
     name: Trusted proxies
-    description: Proxies whose X-Forwarded-* headers are trusted (your tunnel or reverse proxy). "*" trusts any.
+    description: Leave empty to trust the NGINX proxy and Cloudflared apps (Docker networks) automatically. Otherwise a comma-separated list of proxy IPs or ranges. "*" trusts anyone and lets clients fake their IP.
   log_level:
     name: Log level
   debug:

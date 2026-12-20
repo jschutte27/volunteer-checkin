@@ -81,10 +81,10 @@ class KioskSignupTest extends TestCase
         $this->assertTrue(Visit::sole()->isOpen());
 
         // Checking out is always allowed.
-        $this->kiosk()->call('selectVolunteer', $nina->id)->assertSet('step', 'checkout')->call('checkOut');
+        $this->kiosk()->set('search', $nina->first_name)->call('selectVolunteer', $nina->id)->assertSet('step', 'checkout')->call('checkOut');
 
         // Next visit: blocked until approved.
-        $this->kiosk()->call('selectVolunteer', $nina->id)
+        $this->kiosk()->set('search', $nina->first_name)->call('selectVolunteer', $nina->id)
             ->assertSet('step', 'pending')
             ->assertSee('waiting for a staff member to approve');
 
@@ -100,7 +100,7 @@ class KioskSignupTest extends TestCase
 
         $nina->approve(User::factory()->create());
 
-        $this->kiosk()->call('selectVolunteer', $nina->id)->assertSet('step', 'ministry');
+        $this->kiosk()->set('search', $nina->first_name)->call('selectVolunteer', $nina->id)->assertSet('step', 'ministry');
     }
 
     public function test_no_approval_needed_when_turned_off(): void
@@ -118,7 +118,7 @@ class KioskSignupTest extends TestCase
         Visit::query()->update(['checked_out_at' => now()]);
         app(CheckInSettings::class)->setEnabled('signup_requires_approval', false);
 
-        $this->kiosk()->call('selectVolunteer', Volunteer::sole()->id)->assertSet('step', 'ministry');
+        $this->kiosk()->set('search', 'Nina')->call('selectVolunteer', Volunteer::sole()->id)->assertSet('step', 'ministry');
     }
 
     public function test_existing_email_reuses_the_record(): void
@@ -149,7 +149,7 @@ class KioskSignupTest extends TestCase
     {
         $this->signUp(['email' => 'nina@example.org'])->call('chooseMinistry', $this->pantry->id);
         Visit::query()->update(['checked_out_at' => now()]);
-        session()->put('volunteer_auth', ['email' => 'nina@example.org']);
+        app(\App\Support\VolunteerSession::class)->login('nina@example.org');
 
         Livewire::test(VolunteerScreen::class)->assertSet('step', 'pending');
     }
