@@ -213,6 +213,6 @@ class VolunteerSelfCheckInTest extends TestCase
         $this->signInAs('jane@example.org');
         app(CheckInSettings::class)->setEnabled('self_check_in_enabled', false);
 
-        $this->get('/me')->assertForbidden()->assertSee('Phone check-in is turned off');
+        $this->get('/me')->assertForbidden()->assertSee('Volunteer sign-in is turned off');
     }
 }

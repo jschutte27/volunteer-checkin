@@ -101,9 +101,21 @@ switch ($database) {
         if (! is_array($service) || empty($service['host'])) {
             fail('Could not get MariaDB details. Install and start the official "MariaDB" app first.');
         }
+        // The MariaDB app only lets its "service" user in from Home Assistant's
+        // IPv4 app network ('service'@'172.30.32.%' / '172.30.33.%'). With IPv6
+        // enabled, "core-mariadb" may resolve to an IPv6 address and be refused,
+        // so connect to its IPv4 address. (Logins from the MariaDB app's own
+        // configuration allow any host; the "external" mode with one of those
+        // avoids this and uses a less privileged account.)
+        $host = $service['host'];
+        $ipv4 = gethostbyname($host); // IPv4 only; returns the name unchanged if none
+        if ($ipv4 !== $host && filter_var($ipv4, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            info("Connecting to the MariaDB app at {$ipv4} (IPv4).");
+            $host = $ipv4;
+        }
         $env += [
             'DB_CONNECTION' => 'mariadb',
-            'DB_HOST' => $service['host'],
+            'DB_HOST' => $host,
             'DB_PORT' => (string) ($service['port'] ?? 3306),
             'DB_USERNAME' => $service['username'],
             'DB_PASSWORD' => $service['password'],

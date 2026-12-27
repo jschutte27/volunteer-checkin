@@ -162,7 +162,18 @@ class KioskSignupTest extends TestCase
         $staffAdded = Volunteer::factory()->create();
 
         $this->actingAs($admin);
-        $this->assertSame('1', VolunteerResource::getNavigationBadge());
+        $this->assertSame(1, VolunteerResource::pendingCount());
+
+        // The menu shows "Waiting for approval 1", linking to the filtered list.
+        $pendingUrl = VolunteerResource::getUrl('index', ['tab' => 'pending']);
+        $this->get('/admin')->assertOk()
+            ->assertSee('Waiting for approval')
+            ->assertSee(e($pendingUrl), false);
+
+        Livewire::withQueryParams(['tab' => 'pending'])->test(ListVolunteers::class)
+            ->assertSet('activeTab', 'pending')
+            ->assertCanSeeTableRecords([$nina])
+            ->assertCanNotSeeTableRecords([$staffAdded]);
 
         Livewire::test(ListVolunteers::class)
             ->filterTable('approval', true)
@@ -172,7 +183,9 @@ class KioskSignupTest extends TestCase
 
         $this->assertFalse($nina->fresh()->isPendingApproval());
         $this->assertSame($admin->id, $nina->fresh()->approved_by);
-        $this->assertNull(VolunteerResource::getNavigationBadge());
+        $this->assertSame(0, VolunteerResource::pendingCount());
+        $this->get('/admin')->assertOk()
+            ->assertDontSee(e($pendingUrl), false);
         $this->get(VolunteerResource::getUrl('view', ['record' => $nina]))->assertOk()->assertSee($admin->email);
     }
 

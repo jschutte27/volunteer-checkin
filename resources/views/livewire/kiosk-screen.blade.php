@@ -17,7 +17,7 @@
                 @if ($announcement)
                     <section class="announcement">
                         @if ($announcement->title)<h2>{{ $announcement->title }}</h2>@endif
-                        <div class="announcement-body">{!! str($announcement->body)->sanitizeHtml() !!}</div>
+                        <div class="announcement-body">{!! $announcement->bodyHtml() !!}</div>
                     </section>
                 @endif
 
@@ -83,7 +83,7 @@
                         </label>
                     </div>
                     <div class="field-row">
-                        <label>Email <span class="optional">(optional, lets you check in from your phone)</span>
+                        <label>Email <span class="optional">(optional, lets you sign in and check in yourself)</span>
                             <input type="email" class="search-input search-small" wire:model="email" autocapitalize="off" spellcheck="false" maxlength="255">
                             @error('email')<span class="error">{{ $message }}</span>@enderror
                         </label>

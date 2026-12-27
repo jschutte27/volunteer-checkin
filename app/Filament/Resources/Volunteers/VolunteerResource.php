@@ -12,10 +12,13 @@ use App\Filament\Resources\Volunteers\Schemas\VolunteerInfolist;
 use App\Filament\Resources\Volunteers\Tables\VolunteersTable;
 use App\Models\Volunteer;
 use BackedEnum;
+use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+
+use function Filament\Support\original_request;
 
 class VolunteerResource extends Resource
 {
@@ -61,22 +64,37 @@ class VolunteerResource extends Resource
         ];
     }
 
-    /** Menu badge: self sign-ups waiting for approval. */
-    public static function getNavigationBadge(): ?string
+    /** Kiosk sign-ups waiting for approval. */
+    public static function pendingCount(): int
     {
-        $count = Volunteer::active()->pendingApproval()->count();
-
-        return $count > 0 ? (string) $count : null;
+        return Volunteer::active()->pendingApproval()->count();
     }
 
-    public static function getNavigationBadgeColor(): ?string
+    /**
+     * "Volunteers", plus a "Waiting for approval (N)" item right below it while
+     * kiosk sign-ups are waiting. Clicking that opens the list filtered to them.
+     */
+    public static function getNavigationItems(): array
     {
-        return 'warning';
-    }
+        $onPendingTab = fn (): bool => original_request()->routeIs(static::getRouteBaseName().'.index')
+            && original_request()->query('tab') === 'pending';
 
-    public static function getNavigationBadgeTooltip(): ?string
-    {
-        return 'Waiting for approval';
+        [$volunteers] = parent::getNavigationItems();
+        $volunteers->isActiveWhen(fn (): bool => original_request()->routeIs(static::getNavigationItemActiveRoutePattern()) && ! $onPendingTab());
+
+        return [
+            $volunteers,
+            NavigationItem::make('Waiting for approval')
+                ->key(static::class.'.pending')
+                ->group(static::getNavigationGroup())
+                ->icon(Heroicon::OutlinedClock)
+                ->badge(fn (): string => (string) static::pendingCount(), color: 'warning')
+                ->badgeTooltip('Kiosk sign-ups waiting for approval')
+                ->sort(static::getNavigationSort())
+                ->url(static::getUrl('index', ['tab' => 'pending']))
+                ->isActiveWhen($onPendingTab)
+                ->visible(fn (): bool => static::pendingCount() > 0),
+        ];
     }
 
     public static function getGloballySearchableAttributes(): array

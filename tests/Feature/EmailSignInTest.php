@@ -42,10 +42,10 @@ class EmailSignInTest extends TestCase
 
     public function test_sign_in_page_offers_email_codes(): void
     {
-        $this->get('/me/sign-in')->assertOk()->assertSee('Email me a code');
+        $this->get('/me/sign-in')->assertOk()->assertSee('Sign in with email code');
 
         app(CheckInSettings::class)->setEnabled('email_code_sign_in_enabled', false);
-        $this->get('/me/sign-in')->assertOk()->assertDontSee('Email me a code');
+        $this->get('/me/sign-in')->assertOk()->assertDontSee('Sign in with email code');
         $this->post('/me/sign-in/email', ['email' => 'a@example.org'])->assertNotFound();
     }
 
@@ -53,7 +53,7 @@ class EmailSignInTest extends TestCase
     {
         config(['mail.default' => 'log']);
 
-        $this->get('/me/sign-in')->assertOk()->assertDontSee('Email me a code');
+        $this->get('/me/sign-in')->assertOk()->assertDontSee('Sign in with email code');
     }
 
     public function test_volunteer_signs_in_with_emailed_code(): void
@@ -200,5 +200,21 @@ class EmailSignInTest extends TestCase
         Mail::fake();
         $this->requestCode();
         $this->post('/me/sign-in/code', ['code' => $this->sentCode])->assertRedirect('/me');
+    }
+
+    public function test_smtp_saved_in_the_admin_panel_enables_code_sign_in_when_env_mailer_is_log(): void
+    {
+        // As in Home Assistant: MAIL_MAILER=log, SMTP only saved on the Email page.
+        config(['mail.default' => 'log']);
+        $this->get('/me/sign-in')->assertDontSee('Sign in with email code');
+
+        app(MailSettings::class)->store([
+            'host' => 'smtp.example.org', 'port' => 587, 'security' => 'starttls',
+            'username' => null, 'password' => null, 'from_address' => 'checkin@example.org', 'from_name' => null,
+        ]);
+        app()->forgetScopedInstances();
+        config(['mail.default' => 'log']);
+
+        $this->get('/me/sign-in')->assertOk()->assertSee('Sign in with email code');
     }
 }

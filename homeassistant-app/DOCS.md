@@ -27,7 +27,8 @@
 ### Database choices
 
 - **sqlite:** nothing else to set up. The database lives in the app's data folder and is included in Home Assistant backups. The app stops for a moment during backups so the copy is consistent.
-- **mariadb_addon:** install and start the official **MariaDB** app first. Credentials are picked up automatically, and a `volunteer_checkin` database is created (change it with *Database name*).
+- **MariaDB app with its own login (recommended if you use MariaDB):** in the official **MariaDB** app's configuration, add the database (e.g. `checkin`) under *databases*, a user under *logins*, and a *rights* entry giving that user the database. Restart the MariaDB app. Then here choose `external` with host `core-mariadb`, port `3306`, and that database name, user and password. The app only gets access to its own database.
+- **mariadb_addon:** uses the MariaDB app's built-in service account automatically (it has full access to every database on that server). Install and start the official **MariaDB** app first. A `volunteer_checkin` database is created; set *Database name* to use another one, e.g. `checkin`.
 - **external:** set host, port, name, user and password of your own MariaDB/MySQL server.
 
 Switching databases does not copy data across.
@@ -42,15 +43,15 @@ The app listens on port **8080** (change the host port under *Network*).
 
 ## New volunteers signing up on the kiosk
 
-The kiosk start screen has a **New here? Sign up** button. New volunteers enter their name (email and phone are optional) and check in right away. If **New sign-ups need approval** is on, they can check in once; after that they're asked to see a staff member until an admin approves them under **Volunteers** (the menu shows how many are waiting). Both switches are under **Settings → Check-in settings → Sign-up**. If the name looks like an existing volunteer's, the kiosk first asks "Is one of these you?" to avoid duplicates. Admins can get an email about each sign-up (Settings → Admins).
+The kiosk start screen has a **New here? Sign up** button. New volunteers enter their name (email and phone are optional) and check in right away. If **New sign-ups need approval** is on, they can check in once; after that they're asked to see a staff member until an admin approves them. While anyone is waiting, the menu shows **Waiting for approval** with a count; click it to see just those volunteers. Both switches are under **Settings → Check-in settings → Sign-up**. If the name looks like an existing volunteer's, the kiosk first asks "Is one of these you?" to avoid duplicates. Admins can get an email about each sign-up (Settings → Admins).
 
 ## Email
 
 To send email (sign-in codes, sign-up notices to admins), enter your SMTP server in the admin panel under **Settings → Email** and use **Send test email**. Until then, mail is only written to the app's log.
 
-## Volunteers checking in on their phone
+## Volunteers checking in themselves
 
-Volunteers open `<Public URL>/me` (or just the Public URL) on their phone and sign in with Google, or (once email is set up) with a 6-digit code emailed to them. The email on their volunteer record must match. Family members can share one email; they choose who is checking in. Turn this off under **Settings → Check-in settings** in the admin panel.
+Volunteers open `<Public URL>/me` (or just the Public URL) on any device and sign in with Google or, once email is set up, with an email code. The email on their volunteer record must match. Family members can share one email; they choose who is checking in. Turn this off under **Settings → Check-in settings** in the admin panel.
 
 ## Kiosk setup
 

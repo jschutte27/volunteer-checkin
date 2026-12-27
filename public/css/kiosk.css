@@ -38,6 +38,7 @@ h1 { font-size: 2.1rem; margin: 0 0 20px; }
 
 .announcement { background: var(--card); border-left: 6px solid var(--primary); border-radius: var(--radius); padding: 16px 24px; margin-bottom: 28px; }
 .announcement h2 { margin-top: 0; }
+.announcement-body .color { color: var(--color); }
 
 .search-input {
     width: 100%; font-size: 2rem; padding: 18px 22px;

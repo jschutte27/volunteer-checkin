@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- Announcements (the kiosk's welcome box) can use text colors: pick from preset colors, including your theme color, or any custom color.
+- Volunteer sign-in wording no longer mentions phones: **Sign in with Google** and **Sign in with email code** sit side by side, and the admin action is now **Sign out everywhere**.
+- Fix the email code sign-in not appearing on `/me` when SMTP is set up under Settings → Email (it only appeared with `MAIL_*` environment variables).
+- Fix `mariadb_addon` database mode failing with "Access denied for user 'service'" when Home Assistant uses IPv6: the app now connects to the MariaDB app over IPv4.
+- Clicking the pending count in the menu (**Waiting for approval**) opens the volunteer list filtered to those sign-ups. The list also has a **Waiting for approval** tab.
+
 ## 0.3.1
 
 Security hardening:
