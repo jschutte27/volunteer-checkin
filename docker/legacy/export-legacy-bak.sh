@@ -11,6 +11,8 @@
 #
 # The CSVs contain volunteers' personal details: keep them out of git and
 # delete them after importing.
+# Needs bash: re-run with bash if started as `sh script.sh` (dash on Debian/Ubuntu).
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -euo pipefail
 
 BAK="${1:?Usage: $0 /path/to/backup.bak [output-dir]}"
