@@ -205,6 +205,13 @@ Gotchas found:
 - Kiosk `selectVolunteer` accepts only ids in the current search results; badge scans and "Is this you?" use the private `startFor`. `/kiosk/pair` throttled to 10/min per IP.
 - HA image: `run.sh` starts as root (options.json, app key, chown of /data and the SQLite files), then runs artisan, the scheduler loop and FrankenPHP as www-data via `setpriv --no-new-privs`; no root process remains. Tested locally: fresh install, and upgrade from the published 0.3.0 image's root-owned /data.
 
+## Status (2026-12-26): CSV import and legacy export
+
+- Legacy backup: `LoveINC` DB, tables `CHKIN_MinistryAreas` (30), `CHKIN_Users_Names` (1,408; `CHKIN_Users_Names2` is an older copy), `CHKIN_CheckIN_Log` (73,904, Aug 2020 - Aug 2026). Check-ins store the ministry by name. Check-in IDs are negative (identity started below zero), so `legacy_id` columns are now signed. No volunteer emails exist in the old data. Old auto check-outs (comment `AutoCheckOut` / `Auto Clockout`, ~8.4k rows) recorded ~10.5 h.
+- `docker/legacy/export-legacy-bak.sh`: throwaway mssql 2022 container, restore (logical names read from the backup), FOR JSON -> CSV via python. Output in the importer format.
+- Filament importers (`app/Filament/Imports`): Ministry (legacy_id, then name), Volunteer (id, legacy_id, email; blank cells ignored), Visit (legacy_id; volunteer by legacy id or email; ministry by name incl. singular/plural; missing/invalid check-out or auto_checkout -> credit; `check_in_method` = import; updates volunteer last_checked_in_at). Tables: imports, failed_import_rows, notifications; panel `databaseNotifications()`.
+- Queue: HA now uses `QUEUE_CONNECTION=database` with a `queue:work` loop in run.sh. PHP upload limit 25 MB (`zz-uploads.ini`).
+
 ## Next steps
 
 1. Create the Google OAuth client and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, then try a real admin login.

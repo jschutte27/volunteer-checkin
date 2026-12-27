@@ -28,13 +28,7 @@ class VisitForm
                 DateTimePicker::make('checked_in_at')->required()->default(now())->seconds(false),
                 DateTimePicker::make('checked_out_at')->seconds(false)->after('checked_in_at'),
                 Select::make('checkout_method')
-                    ->options([
-                        Visit::CHECKOUT_KIOSK => 'Kiosk',
-                        Visit::CHECKOUT_SELF => 'Phone',
-                        Visit::CHECKOUT_ADMIN => 'Admin',
-                        Visit::CHECKOUT_AUTO => 'Auto',
-                        Visit::CHECKOUT_SCREENING => 'Failed screening',
-                    ])
+                    ->options(Visit::checkoutMethods())
                     ->default(Visit::CHECKOUT_ADMIN),
                 Textarea::make('comment')->columnSpanFull(),
             ]);

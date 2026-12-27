@@ -41,6 +41,14 @@ setpriv --reuid="$APP_USER" --regid="$APP_USER" --init-groups --no-new-privs -- 
   done
 ' &
 
+# Queue worker for background jobs (CSV imports), restarted if it ever exits.
+setpriv --reuid="$APP_USER" --regid="$APP_USER" --init-groups --no-new-privs -- sh -c '
+  while true; do
+    php artisan queue:work --tries=3 --timeout=300 --max-time=3600 --sleep=3 || true
+    sleep 5
+  done
+' &
+
 echo "[volunteer-checkin] Starting web server on port 8080 as ${APP_USER} (public URL: ${APP_URL})" >&2
 exec setpriv --reuid="$APP_USER" --regid="$APP_USER" --init-groups --no-new-privs -- \
   frankenphp run --config /etc/caddy/Caddyfile

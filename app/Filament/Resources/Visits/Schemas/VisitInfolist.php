@@ -20,7 +20,8 @@ class VisitInfolist
                     TextEntry::make('kiosk.name')->label('Kiosk')->placeholder('Admin entry'),
                     TextEntry::make('checked_in_at')->dateTime(),
                     TextEntry::make('checked_out_at')->dateTime()->placeholder('Still here'),
-                    TextEntry::make('check_in_method')->label('Checked in via')->placeholder('-'),
+                    TextEntry::make('check_in_method')->label('Checked in via')->placeholder('-')
+                        ->formatStateUsing(fn (?string $state) => \App\Models\Visit::checkInMethods()[$state] ?? $state),
                     TextEntry::make('checkout_method')->label('Checked out by')->placeholder('-'),
                     IconEntry::make('passed_screening')->boolean(),
                     TextEntry::make('comment')->placeholder('-')->columnSpanFull(),

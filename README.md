@@ -59,7 +59,7 @@ docker build --target prod -t volunteer-checkin:prod -f docker/Dockerfile .
 - The container listens on plain HTTP **:8080** as a non-root user. Put the ingress/tunnel (which terminates HTTPS) in front of it, and set `APP_URL=https://…`.
 - Pass all settings as environment variables: `APP_KEY`, `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, `DB_*`, `GOOGLE_*`, `ADMIN_EMAILS`. Session cookies are secure-only automatically when `APP_URL` is https. Never bake `.env` into the image. The build deletes it.
 - Set `RUN_MIGRATIONS=true` on one instance to run migrations at start-up, or run `php artisan migrate --force` as a separate job.
-- Run the same image a second time with the command `php artisan schedule:work` for the scheduler (auto check-out).
+- Run the same image a second time with the command `php artisan schedule:work` for the scheduler (auto check-out), and a third time with `php artisan queue:work --tries=3 --timeout=300` for background jobs (CSV imports), with `QUEUE_CONNECTION=database`.
 - Health check: `GET /up`.
 
 ## Home Assistant
@@ -106,6 +106,29 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
 | `APP_TIMEZONE` | Local timezone. Times are stored in it, and reports group days by it. |
 | `TRUSTED_PROXIES` | Proxies whose `X-Forwarded-*` headers are trusted, comma-separated IPs/CIDRs. Default: localhost and Docker networks (`172.16.0.0/12`), which covers a proxy or tunnel container (and Home Assistant's NGINX proxy and Cloudflared apps). List a proxy on another host explicitly. Avoid `*`: anyone who can reach the port directly could fake their IP. |
+
+## Importing data
+
+**Ministries**, **Volunteers** and **Check-ins** each have an **Import CSV** button. Filament matches CSV columns to fields by header name, and you can change the mapping before importing. Imports run in the background; the bell menu reports when one finishes, with a download of any rows that failed and why. Import in that order: check-ins refer to volunteers and ministries.
+
+| File | Columns | Matched to existing records by |
+|---|---|---|
+| Ministries | `name` (required), `category`, `active`, `legacy_id` | `legacy_id`, then name |
+| Volunteers | `first_name`, `last_name` (required for new), `email`, `cell_phone`, `home_phone`, `badge_code`, `comment`, `active`, `default_ministry` (name), `legacy_id`, `id` | `id`, then `legacy_id`, then email |
+| Check-ins | `checked_in_at` (required), `checked_out_at`, `volunteer_legacy_id` or `volunteer_email`, `ministry` (name), `auto_checkout` (1/0), `comment`, `legacy_id` | `legacy_id` |
+
+- Re-importing the same file updates records instead of duplicating them. Blank cells never clear existing values, so a file with just `legacy_id` and `email` adds emails to existing volunteers.
+- Imported volunteers count as approved. Times are read in `APP_TIMEZONE`.
+- A check-in with no check-out time (or one before the check-in) is closed like an auto check-out (check-in + the auto check-out credit), and so are rows marked `auto_checkout` unless you turn that option off.
+- Ministry names match regardless of case and singular/plural ("computer" finds "Computers").
+
+### From the legacy SQL Server app
+
+`docker/legacy/export-legacy-bak.sh "/path/to/backup.bak" ./legacy-export` restores a backup of the old `LoveINC` database in a temporary SQL Server container (Developer edition) and writes `ministries.csv`, `volunteers.csv` and `checkins.csv` in the format above, then removes the container. It needs Docker and python3, and reads only the check-in tables.
+
+- The old app had no volunteer emails: imported volunteers can use the kiosk straight away, but need an email added before they can sign in themselves.
+- The old auto check-out recorded about 10.5 hours per visit. By default those visits get the auto check-out credit instead (an option on the Check-ins import).
+- The CSVs contain personal details. Keep them out of git (`/legacy-export/` and `*.bak` are ignored) and delete them after importing.
 
 ## Reports
 

@@ -33,7 +33,8 @@ class VisitsRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state) => $state === null ? null : number_format($state / 60, 2))
                     ->placeholder('-'),
                 TextColumn::make('ministry.name')->label('Ministry')->placeholder('-'),
-                TextColumn::make('check_in_method')->label('In via')->badge()->placeholder('-'),
+                TextColumn::make('check_in_method')->label('In via')->badge()->placeholder('-')
+                    ->formatStateUsing(fn (?string $state) => \App\Models\Visit::checkInMethods()[$state] ?? $state),
                 TextColumn::make('checkout_method')->label('Out by')->badge()->placeholder('-'),
                 IconColumn::make('passed_screening')->label('Screening')->boolean(),
             ])
