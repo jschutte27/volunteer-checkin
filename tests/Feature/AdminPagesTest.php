@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Filament\Pages\BrandingSettings;
 use App\Filament\Pages\CheckInSettingsPage;
 use App\Filament\Pages\Reports;
+use App\Filament\Resources\Visits\Pages\ListVisits;
+use App\Filament\Resources\Visits\Tables\VisitsTable;
 use App\Filament\Widgets\MinistryTotals;
 use App\Filament\Widgets\DailyTotals;
 use App\Filament\Widgets\VolunteerTotals;
@@ -47,6 +49,37 @@ class AdminPagesTest extends TestCase
         ] as $url) {
             $this->get($url)->assertOk();
         }
+    }
+
+    public function test_visits_can_be_filtered_by_duration_and_out_by(): void
+    {
+        $volunteer = Volunteer::first();
+        $long = Visit::create(['volunteer_id' => $volunteer->id, 'checked_in_at' => now()->subHours(12), 'checked_out_at' => now()->subHours(1), 'checkout_method' => Visit::CHECKOUT_AUTO]);
+        $short = Visit::create(['volunteer_id' => $volunteer->id, 'checked_in_at' => now()->subHours(5), 'checked_out_at' => now()->subHours(4)->subMinutes(30), 'checkout_method' => Visit::CHECKOUT_KIOSK]);
+        $twoHours = Visit::where('duration_minutes', 120)->first();
+        $open = Visit::whereNull('checked_out_at')->first();
+
+        Livewire::test(ListVisits::class)->set('activeTab', 'all')
+            ->filterTable('duration', ['min_hours' => 2, 'max_hours' => 10])
+            ->assertCanSeeTableRecords([$twoHours])
+            ->assertCanNotSeeTableRecords([$long, $short, $open]);
+
+        Livewire::test(ListVisits::class)->set('activeTab', 'all')
+            ->filterTable('duration', ['min_hours' => '', 'max_hours' => 0.5])
+            ->assertCanSeeTableRecords([$short])
+            ->assertCanNotSeeTableRecords([$long, $twoHours, $open]);
+
+        Livewire::test(ListVisits::class)->set('activeTab', 'all')
+            ->filterTable('checkout_method', [Visit::CHECKOUT_AUTO])
+            ->assertCanSeeTableRecords([$long])
+            ->assertCanNotSeeTableRecords([$short, $twoHours, $open]);
+
+        Livewire::test(ListVisits::class)->set('activeTab', 'all')
+            ->filterTable('checkout_method', [Visit::CHECKOUT_KIOSK, VisitsTable::STILL_HERE])
+            ->assertCanSeeTableRecords([$short, $open])
+            ->assertCanNotSeeTableRecords([$long, $twoHours]);
+
+        Livewire::test(ListVisits::class)->set('activeTab', 'all')->sortTable('duration', 'desc')->assertOk();
     }
 
     public function test_report_widgets_render_with_filters(): void

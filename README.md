@@ -126,6 +126,7 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 
 `docker/legacy/export-legacy-bak.sh "/path/to/backup.bak" ./legacy-export` restores a backup of the old `LoveINC` database in a temporary SQL Server container (Developer edition) and writes `ministries.csv`, `volunteers.csv` and `checkins.csv` in the format above, then removes the container. It needs Docker and python3, and reads only the check-in tables.
 
+- Badges printed for the old app carry the volunteer's old ID (its kiosk looked numeric scans up by ID; the database has no separate badge field). The export puts that ID in `badge_code`, so old badges keep working at the new kiosk. For a `volunteers.csv` without that column, map `legacy_id` to the badge code field when importing.
 - The old app had no volunteer emails: imported volunteers can use the kiosk straight away, but need an email added before they can sign in themselves.
 - The old auto check-out recorded about 10.5 hours per visit. By default those visits get the auto check-out credit instead (an option on the Check-ins import).
 - The CSVs contain personal details. Keep them out of git (`/legacy-export/` and `*.bak` are ignored) and delete them after importing.
