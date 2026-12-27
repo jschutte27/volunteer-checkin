@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Fix large CSV imports (e.g. years of check-ins) failing on MariaDB/MySQL with "MySQL server has gone away": the import's background jobs are now queued in batches instead of one oversized statement.
+
 ## 0.4.0
 
 - **Import CSV** for ministries, volunteers and check-ins (runs in the background; the new bell menu shows results and failed rows). Includes a script to export data from the old SQL Server check-in app.
