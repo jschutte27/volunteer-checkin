@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Volunteers\Pages;
 
 use App\Filament\Resources\Volunteers\VolunteerResource;
+use App\Filament\Imports\VolunteerImporter;
 use Filament\Actions\CreateAction;
+use Filament\Actions\ImportAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +17,7 @@ class ListVolunteers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ImportAction::make()->label('Import CSV')->importer(VolunteerImporter::class)->color('gray'),
             CreateAction::make(),
         ];
     }

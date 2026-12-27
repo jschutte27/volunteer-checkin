@@ -56,7 +56,8 @@ $env = [
     'SESSION_ENCRYPT' => 'true',
     'SESSION_SECURE_COOKIE' => str_starts_with($appUrl, 'https://') ? 'true' : 'false',
     'CACHE_STORE' => 'database',
-    'QUEUE_CONNECTION' => 'sync',
+    // Background jobs (CSV imports) run in the queue worker started by run.sh.
+    'QUEUE_CONNECTION' => 'database',
     'MAIL_MAILER' => 'log',
     'GOOGLE_CLIENT_ID' => (string) $opt('google_client_id', ''),
     'GOOGLE_CLIENT_SECRET' => (string) $opt('google_client_secret', ''),

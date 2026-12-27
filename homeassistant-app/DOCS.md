@@ -53,6 +53,10 @@ To send email (sign-in codes, sign-up notices to admins), enter your SMTP server
 
 Volunteers open `<Public URL>/me` (or just the Public URL) on any device and sign in with Google or, once email is set up, with an email code. The email on their volunteer record must match. Family members can share one email; they choose who is checking in. Turn this off under **Settings → Check-in settings** in the admin panel.
 
+## Importing data
+
+**Ministries**, **Volunteers** and **Check-ins** in the admin panel each have an **Import CSV** button (import in that order). Imports run in the background, and the bell menu shows the result. See the project README for the CSV columns and for exporting data from the old SQL Server check-in app. Files up to 25 MB can be uploaded.
+
 ## Kiosk setup
 
 Open `/kiosk` on the kiosk device. It shows a QR code: scan it with your phone, sign in, enter the code shown and name the kiosk.

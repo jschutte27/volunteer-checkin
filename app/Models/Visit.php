@@ -21,11 +21,39 @@ class Visit extends Model
     public const CHECKIN_SELF = 'self';
     public const CHECKIN_ADMIN = 'admin';
 
+    public const CHECKIN_IMPORT = 'import';
+
     public const CHECKOUT_KIOSK = 'kiosk';
     public const CHECKOUT_SELF = 'self';
     public const CHECKOUT_ADMIN = 'admin';
     public const CHECKOUT_AUTO = 'auto';
     public const CHECKOUT_SCREENING = 'screening';
+
+    public const CHECKOUT_IMPORT = 'import';
+
+    /** @return array<string, string> */
+    public static function checkInMethods(): array
+    {
+        return [
+            self::CHECKIN_KIOSK => 'Kiosk',
+            self::CHECKIN_SELF => 'Self',
+            self::CHECKIN_ADMIN => 'Admin',
+            self::CHECKIN_IMPORT => 'Imported',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function checkoutMethods(): array
+    {
+        return [
+            self::CHECKOUT_KIOSK => 'Kiosk',
+            self::CHECKOUT_SELF => 'Self',
+            self::CHECKOUT_ADMIN => 'Admin',
+            self::CHECKOUT_AUTO => 'Auto',
+            self::CHECKOUT_SCREENING => 'Failed screening',
+            self::CHECKOUT_IMPORT => 'Imported',
+        ];
+    }
 
     protected static function booted(): void
     {

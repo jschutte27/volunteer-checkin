@@ -27,6 +27,9 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(GoogleLogin::class)
+            // Import results (and other background jobs) are reported in the bell menu.
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('15s')
             ->brandName(fn () => app(Branding::class)->title())
             ->brandLogo(fn () => app(Branding::class)->logoUrl())
             ->brandLogoHeight('2.75rem')

@@ -4,6 +4,9 @@ FROM dunglas/frankenphp:1-php8.4 AS base
 
 RUN install-php-extensions pdo_mysql intl zip bcmath gd exif pcntl opcache
 
+# CSV imports (e.g. years of past check-ins) are a few MB: allow uploads up to 25 MB.
+RUN printf 'upload_max_filesize = 25M\npost_max_size = 30M\nmemory_limit = 256M\n' > "$PHP_INI_DIR/conf.d/zz-uploads.ini"
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 ENV SERVER_NAME=:8080 \

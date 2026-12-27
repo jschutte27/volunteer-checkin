@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Visits\Pages;
 use App\Filament\Resources\Visits\VisitResource;
 use App\Services\CheckInService;
 use Filament\Actions\Action;
+use App\Filament\Imports\VisitImporter;
 use Filament\Actions\CreateAction;
+use Filament\Actions\ImportAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -42,6 +44,9 @@ class ListVisits extends ListRecords
                     $count = app(CheckInService::class)->autoCheckOut('admin:'.auth()->user()->email);
                     Notification::make()->title("Checked out {$count} visit(s)")->success()->send();
                 }),
+            ImportAction::make()->label('Import CSV')->importer(VisitImporter::class)->color('gray')
+                ->chunkSize(250)
+                ->modalDescription('Past check-ins. Import ministries and volunteers first: rows are matched to them by legacy ID (or volunteer email) and ministry name.'),
             CreateAction::make()->label('Add visit'),
         ];
     }

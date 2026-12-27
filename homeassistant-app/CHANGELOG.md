@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- **Import CSV** for ministries, volunteers and check-ins (runs in the background; the new bell menu shows results and failed rows). Includes a script to export data from the old SQL Server check-in app.
+- The app now runs a background worker for imports.
+- Check-in source label "Phone" is now "Self"; imported visits show as "Imported".
+
 ## 0.3.2
 
 - Announcements (the kiosk's welcome box) can use text colors: pick from preset colors, including your theme color, or any custom color.

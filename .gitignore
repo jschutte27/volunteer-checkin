@@ -28,3 +28,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Legacy data exports (personal data) and database backups
+/legacy-export/
+*.bak
