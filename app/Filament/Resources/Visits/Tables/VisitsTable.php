@@ -14,12 +14,17 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Filters\Indicator;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class VisitsTable
 {
+    /** Filter value for visits that have no check-out yet. */
+    public const STILL_HERE = 'still_here';
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -39,7 +44,8 @@ class VisitsTable
                     ->state(function (Visit $record) {
                         $minutes = $record->checked_in_at->diffInMinutes($record->checked_out_at ?? now());
                         return sprintf('%d:%02d', intdiv((int) $minutes, 60), (int) $minutes % 60);
-                    }),
+                    })
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('duration_minutes', $direction)),
                 TextColumn::make('check_in_method')->label('In via')->badge()->placeholder('-')->toggleable()
                     ->formatStateUsing(fn (?string $state) => Visit::checkInMethods()[$state] ?? $state),
                 TextColumn::make('checkout_method')->label('Out by')->badge()->placeholder('-')->toggleable()
@@ -49,6 +55,39 @@ class VisitsTable
             ])
             ->filters([
                 SelectFilter::make('check_in_method')->label('Checked in via')->options(Visit::checkInMethods()),
+                SelectFilter::make('checkout_method')
+                    ->label('Out by')
+                    ->multiple()
+                    ->options([self::STILL_HERE => 'Still here'] + Visit::checkoutMethods())
+                    ->query(function (Builder $query, array $data) {
+                        $values = $data['values'] ?? [];
+                        if ($values === []) {
+                            return;
+                        }
+                        $methods = array_values(array_diff($values, [self::STILL_HERE]));
+                        $query->where(fn (Builder $q) => $q
+                            ->when($methods !== [], fn ($q) => $q->whereIn('checkout_method', $methods))
+                            ->when(in_array(self::STILL_HERE, $values, true), fn ($q) => $q->orWhereNull('checked_out_at')));
+                    }),
+                Filter::make('duration')
+                    ->schema([
+                        TextInput::make('min_hours')->label('Duration at least (hours)')->numeric()->minValue(0)->step(0.25),
+                        TextInput::make('max_hours')->label('Duration at most (hours)')->numeric()->minValue(0)->step(0.25),
+                    ])
+                    ->query(fn (Builder $query, array $data) => $query
+                        ->when(is_numeric($data['min_hours'] ?? null), fn ($q) => $q->where('duration_minutes', '>=', (int) round($data['min_hours'] * 60)))
+                        ->when(is_numeric($data['max_hours'] ?? null), fn ($q) => $q->where('duration_minutes', '<=', (int) round($data['max_hours'] * 60))))
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+                        if (is_numeric($data['min_hours'] ?? null)) {
+                            $indicators[] = Indicator::make("At least {$data['min_hours']} h")->removeField('min_hours');
+                        }
+                        if (is_numeric($data['max_hours'] ?? null)) {
+                            $indicators[] = Indicator::make("At most {$data['max_hours']} h")->removeField('max_hours');
+                        }
+
+                        return $indicators;
+                    }),
                 SelectFilter::make('ministry')->label('Ministry')->relationship('ministry', 'name')->searchable()->preload(),
                 Filter::make('date')
                     ->schema([

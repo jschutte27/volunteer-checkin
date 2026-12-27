@@ -82,6 +82,8 @@ export_csv volunteers.csv "
 SELECT ID AS legacy_id, LTRIM(RTRIM(First)) AS first_name, LTRIM(RTRIM(Last)) AS last_name,
        '' AS email,
        NULLIF(LTRIM(RTRIM(PhoneM)), '') AS cell_phone, NULLIF(LTRIM(RTRIM(PhoneH)), '') AS home_phone,
+       -- The legacy kiosk looked a numeric scan up by ID: badges carry the volunteer ID.
+       CAST(ID AS varchar(20)) AS badge_code,
        NULLIF(LTRIM(RTRIM(Comments)), '') AS comment,
        CASE WHEN Active = 1 THEN 1 ELSE 0 END AS active,
        NULLIF(LTRIM(RTRIM(MinistryArea_Default)), '') AS default_ministry

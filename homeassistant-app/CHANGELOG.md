@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Check-ins list: filter by duration (at least / at most, in hours) and by how the visit ended ("Out by", including "Still here"). The Duration column can be sorted.
+- Old badges work at the kiosk: badges from the old app carry the old volunteer ID. The legacy export now writes it as `badge_code`.
+
 ## 0.4.1
 
 - Fix large CSV imports (e.g. years of check-ins) failing on MariaDB/MySQL with "MySQL server has gone away": the import's background jobs are now queued in batches instead of one oversized statement.
