@@ -25,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Branding::class);
         $this->app->scoped(CheckInSettings::class);
         $this->app->scoped(MailSettings::class);
+
+        // "database" queue that inserts bulk dispatches (CSV imports) in
+        // batches, so one statement can't exceed MySQL's max_allowed_packet.
+        $this->app->afterResolving('queue', function ($manager) {
+            $manager->extend('database', fn () => new \App\Queue\ChunkedDatabaseConnector($this->app['db']));
+        });
     }
 
     /**
