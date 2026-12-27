@@ -2,6 +2,7 @@
 #   docker compose up -d          # app on http://localhost:8080
 #   docker compose exec app php artisan migrate --seed
 # The MariaDB service only starts when COMPOSE_PROFILES includes "local-db" (set in .env).
+# Mailpit catches all outgoing mail: read it at http://localhost:8025.
 
 x-app: &app
   build:
@@ -58,6 +59,18 @@ services:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       retries: 20
+    restart: unless-stopped
+
+  # Local mail catcher (dev only): SMTP on mailpit:1025 inside the stack,
+  # web inbox at http://localhost:8025. Nothing is delivered for real.
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "500"
     restart: unless-stopped
 
 volumes:

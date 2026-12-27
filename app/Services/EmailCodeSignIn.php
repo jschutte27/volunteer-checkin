@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /**
- * "Email me a code" sign-in for volunteers.
+ * "Sign in with email code" for volunteers.
  *
  * A 6-digit code has a million possibilities. Guessing is limited to 5 tries
  * per code and MAX_FAILURES_PER_DAY wrong codes per email per day (after that,

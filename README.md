@@ -4,7 +4,7 @@ A web replacement for the Love INC Volunteer Check-In desktop app (VB.NET + SQL 
 
 - **Kiosk** (`/kiosk`): volunteers scan a badge or type their name, choose the ministry they're serving in, answer any screening questions, and check in. The same flow checks them out.
 - **Kiosk sign-up:** new volunteers tap "New here? Sign up" on the kiosk, enter their name (plus optional email and phone) and check in straight away. With "New sign-ups need approval" on, they can check in once; after that an admin must approve them (Volunteers shows a "waiting for approval" count). Both options are under Check-in settings.
-- **Volunteer self check-in** (`/me`): volunteers sign in with Google on their own phone, using the email on their volunteer record, and check in or out. Several volunteers can share one email (a family); they pick who is checking in. This can be turned off under Check-in settings.
+- **Volunteer self check-in** (`/me`): volunteers sign in with Google or an email code, using the email on their volunteer record, and check in or out. Several volunteers can share one email (a family); they pick who is checking in. This can be turned off under Check-in settings.
 - **Admin** (`/admin`): Who is here, check-in history, volunteers, ministries, screening questions, the kiosk announcement, and paired kiosks. Sign-in is Google only, limited to an allow-list.
 - **Kiosk pairing:** a new kiosk shows a QR code. An admin scans it on a phone, signs in, types the 6-character code shown on the kiosk and approves the device. The kiosk then gets a long-lived device cookie that only works for the kiosk screens, and admins can revoke it.
 
@@ -26,6 +26,7 @@ docker compose exec app php artisan test
 - `COMPOSE_PROFILES=local-db` in `.env` starts the MariaDB container (`db`, reachable from the host on port 3307). To use an external database instead, clear `COMPOSE_PROFILES` and set the `DB_*` values.
 - The `scheduler` service runs the auto check-out every 15 minutes. The `queue` service runs queued jobs.
 - Run Artisan or Composer with `docker compose exec app php artisan …` or `docker compose exec app composer …`.
+- **Email:** the `mailpit` service catches all outgoing mail; open http://localhost:8025 to read it. The `.env.example` mail settings already point at it (`MAIL_MAILER=smtp`, `MAIL_HOST=mailpit`, `MAIL_PORT=1025`). With an older `.env`, either change those three values, or enter host `mailpit`, port `1025`, security *None* under **Settings → Email** in the admin panel.
 
 ### Testing the kiosk locally
 
@@ -94,7 +95,7 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | Read the result out loud | `KIOSK_SPEECH_ENABLED` (true) | Browser text-to-speech (Web Speech API); the voice depends on the device |
 | Volume | `KIOSK_AUDIO_VOLUME` (80) | Percent, for tones and speech |
 | Speaking speed | `KIOSK_SPEECH_RATE` (100) | Percent of normal speed |
-| Allow sign-in with an emailed code | `CHECKIN_EMAIL_CODE_SIGN_IN_ENABLED` (true) | Volunteers can sign in at `/me` with a 6-digit code emailed to them (expires in 10 minutes, single use, 5 tries, rate limited) |
+| Allow sign-in with email code | `CHECKIN_EMAIL_CODE_SIGN_IN_ENABLED` (true) | Volunteers can sign in at `/me` with a 6-digit code emailed to them (expires in 10 minutes, single use, 5 tries, rate limited) |
 
 **Environment only** (security- or deployment-related):
 

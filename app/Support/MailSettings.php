@@ -106,7 +106,10 @@ class MailSettings
     /** False when mail only goes to the log (nothing would arrive). */
     public function canSend(): bool
     {
-        return ! in_array(config('mail.default'), ['log', null], true);
+        // SMTP saved on Settings -> Email counts even before apply() has run
+        // (it is only applied when the mailer is first used).
+        return $this->hasStoredSmtp()
+            || ! in_array(config('mail.default'), ['log', null], true);
     }
 
     /** What is actually in use, for display (never the password). */

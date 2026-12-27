@@ -183,7 +183,7 @@ Gotchas found:
 - Kiosk "New here? Sign up" creates a volunteer (`signed_up_at` set). If the email matches an active volunteer, that record is reused; a deactivated volunteer's email is refused.
 - `volunteers.approved_at` / `approved_by`. Staff-created volunteers are auto-approved (model `creating` hook), and the migration backfilled existing rows.
 - `CheckInService::awaitingApproval()`: pending, approval required, and at least one previous visit -> blocked. The first check-in is allowed; check-out is always allowed. Enforced in the service and shown as a `pending` step on the kiosk and the phone.
-- Admin: Volunteers menu badge (pending count), Status column, Approval filter, Approve (row, bulk, view page).
+- Admin: "Waiting for approval (N)" menu item under Volunteers (only while N > 0; opens the list's `?tab=pending` tab), Status column, Approval filter, Approve (row, bulk, view page).
 - Settings (Check-in settings → Sign-up): `kiosk_signup_enabled` and `signup_requires_approval`, both on by default.
 - Not built: emailing admins about new sign-ups (mail isn't configured), duplicate-name detection. (Both added 2026-12-23, below.)
 

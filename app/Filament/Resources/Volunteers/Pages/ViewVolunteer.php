@@ -26,16 +26,16 @@ class ViewVolunteer extends ViewRecord
                 ->modalDescription('They signed up on the kiosk. Approving lets them keep checking in.')
                 ->action(fn (Volunteer $record) => $record->approve(auth()->user())),
             Action::make('signOutPhones')
-                ->label('Sign out phones')
-                ->icon(Heroicon::OutlinedDevicePhoneMobile)
+                ->label('Sign out everywhere')
+                ->icon(Heroicon::OutlinedArrowRightStartOnRectangle)
                 ->color('gray')
                 ->visible(fn (Volunteer $record) => VolunteerSession::deviceCount($record->email) > 0)
                 ->requiresConfirmation()
-                ->modalDescription(fn (Volunteer $record) => 'Ends self check-in on every phone signed in with '.$record->email
-                    .' ('.VolunteerSession::deviceCount($record->email).' signed in). Anyone else sharing this email is signed out too. They can sign in again with Google or an emailed code.')
+                ->modalDescription(fn (Volunteer $record) => 'Signs out every device signed in with '.$record->email
+                    .' ('.VolunteerSession::deviceCount($record->email).' signed in). Anyone else sharing this email is signed out too. They can sign in again with Google or an email code.')
                 ->action(function (Volunteer $record) {
                     $count = VolunteerSession::revokeAll($record->email);
-                    Notification::make()->title("Signed out {$count} ".str('phone')->plural($count))->success()->send();
+                    Notification::make()->title("Signed out {$count} ".str('device')->plural($count))->success()->send();
                 }),
             EditAction::make(),
         ];

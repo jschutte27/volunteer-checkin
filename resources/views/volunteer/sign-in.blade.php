@@ -4,8 +4,8 @@
 @section('content')
     @php($emailCodes = app(\App\Services\EmailCodeSignIn::class)->available())
     <div class="card">
-        <h1>Check in from your phone</h1>
-        <p>Sign in with the email address on your volunteer record.</p>
+        <h1>Volunteer sign-in</h1>
+        <p>Sign in with the email address on your volunteer record to check in or out.</p>
 
         @if (session('volunteer_error'))
             <p class="error" role="alert">{{ session('volunteer_error') }}</p>
@@ -19,14 +19,15 @@
             <p class="divider"><span>or</span></p>
             <form method="POST" action="{{ route('volunteer.code.send') }}" class="code-form">
                 @csrf
-                <label for="email">Email me a sign-in code</label>
+                <label for="email">Email address</label>
                 <input id="email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}" placeholder="you@example.org">
                 @error('email')
                     <p class="error" role="alert">{{ $message }}</p>
                 @enderror
                 <div class="actions">
-                    <button type="submit" class="btn btn-secondary btn-lg">Email me a code</button>
+                    <button type="submit" class="btn btn-primary btn-lg">Sign in with email code</button>
                 </div>
+                <p class="meta">We'll email you a one-time code to enter on the next screen.</p>
             </form>
         @endif
 

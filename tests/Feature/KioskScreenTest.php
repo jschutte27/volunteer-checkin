@@ -127,4 +127,39 @@ class KioskScreenTest extends TestCase
             ->call('selectVolunteer', $shown->id)
             ->assertSet('volunteerId', $shown->id);
     }
+
+    public function test_announcement_text_colors_show_on_the_kiosk_and_stay_safe(): void
+    {
+        \App\Models\Announcement::create([
+            'title' => 'Welcome',
+            'active' => true,
+            'body' => '<p>Hello <span class="color" data-color="red">red</span>, <span class="color" data-color="#123456">custom</span> and '
+                .'<span class="color" data-color="theme">theme</span>.</p>'
+                .'<p><span class="color" data-color="red;background:url(https://evil.example/x)">sneaky</span></p>'
+                .'<script>alert(1)</script><p onclick="alert(2)">click</p>',
+        ]);
+
+        $html = $this->kiosk()->html();
+
+        $this->assertStringContainsString('class="color"', $html);
+        $this->assertStringContainsString('--color: '.\Filament\Support\Colors\Color::Red[700], $html);
+        $this->assertStringContainsString('--color: #123456', $html);
+        $this->assertStringContainsString('--color: '.app(\App\Support\Branding::class)->color(), $html);
+
+        // The bad color value gets no style at all (only an inert data attribute).
+        $this->assertDoesNotMatchRegularExpression('/style="[^"]*(evil\\.example|url\\()/', $html);
+        $this->assertStringNotContainsString('alert(1)', $html);
+        $this->assertStringNotContainsString('onclick', $html);
+        $this->assertStringContainsString('sneaky', $html);
+    }
+
+    public function test_announcement_editor_offers_text_colors(): void
+    {
+        $this->actingAs(\App\Models\User::factory()->create(['email' => 'admin@example.org']));
+
+        \Livewire\Livewire::test(\App\Filament\Resources\Announcements\Pages\CreateAnnouncement::class)
+            ->assertFormFieldExists('body', fn (\Filament\Forms\Components\RichEditor $field) => in_array('textColor', \Illuminate\Support\Arr::flatten($field->getToolbarButtons()), true)
+                && array_key_exists('theme', $field->getTextColors())
+                && $field->hasCustomTextColors());
+    }
 }

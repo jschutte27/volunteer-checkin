@@ -1,7 +1,7 @@
 <x-mail::message>
 # Your sign-in code
 
-Enter this code to check in on your phone:
+Enter this code to sign in and check in:
 
 <x-mail::panel>
 <span style="font-size: 28px; letter-spacing: 6px; font-weight: bold;">{{ $code }}</span>
