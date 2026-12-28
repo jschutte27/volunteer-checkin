@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4
+
+- New setting "Result screen shows for" (Check-in settings, default 6 seconds): how long the kiosk shows "Welcome" or "Checked out" before returning to the start screen.
+- The Done button on that screen is focused, so pressing Enter finishes straight away.
+
 ## 0.4.3
 
 - "Where are you serving": the volunteer's default ministry is listed first (marked "Your usual") and preselected, so pressing Enter continues. Without a default, their last ministry is preselected.

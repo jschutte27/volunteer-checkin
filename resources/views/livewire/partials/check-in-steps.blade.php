@@ -95,12 +95,14 @@
             {{-- ===== Done ===== --}}
             @case('done')
                 <section @class(['outcome', 'outcome-'.($outcome['tone'] ?? 'success')])
-                         @unless ($selfService) x-init="setTimeout(() => $wire.startOver(), 6000)" @endunless>
+                         @unless ($selfService) x-init="setTimeout(() => $wire.startOver(), {{ app(\App\Support\CheckInSettings::class)->kioskDoneSeconds() * 1000 }})" @endunless>
                     <h1>{{ $outcome['title'] ?? '' }}</h1>
                     <p class="lead">{{ $outcome['message'] ?? '' }}</p>
                 </section>
                 <div class="actions">
-                    <button type="button" class="btn btn-primary" wire:click="startOver">Done</button>
+                    {{-- Focused so Enter finishes straight away. --}}
+                    <button type="button" class="btn btn-primary" wire:click="startOver"
+                            x-init="$nextTick(() => $el.focus())">Done</button>
                 </div>
                 @break
 @endswitch

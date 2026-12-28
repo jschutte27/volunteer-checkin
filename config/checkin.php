@@ -33,6 +33,8 @@ return [
         'pairing_ttl_minutes' => (int) env('KIOSK_PAIRING_TTL_MINUTES', 10),
         // Seconds of inactivity before the kiosk returns to the start screen.
         'idle_reset_seconds' => (int) env('KIOSK_IDLE_RESET_SECONDS', 60),
+        // How long the result ("Welcome", "Checked out") stays up before the start screen.
+        'done_seconds' => (int) env('KIOSK_DONE_SECONDS', 6),
 
         // Feedback after check-in/out: a short tone and the browser's text-to-speech.
         'audio' => [

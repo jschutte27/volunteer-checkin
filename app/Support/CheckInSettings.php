@@ -17,6 +17,7 @@ class CheckInSettings
         'kiosk_token_ttl_days' => ['checkin.kiosk.token_ttl_days', 'Kiosk stays paired without use for', 'A kiosk that is not used for this long must be paired again.', 1, 365, 'days'],
         'kiosk_pairing_ttl_minutes' => ['checkin.kiosk.pairing_ttl_minutes', 'Pairing QR code valid for', 'How long a kiosk pairing QR code can be approved.', 2, 60, 'minutes'],
         'kiosk_idle_reset_seconds' => ['checkin.kiosk.idle_reset_seconds', 'Kiosk returns to start after', 'Idle time before the kiosk clears the screen for the next person.', 15, 600, 'seconds'],
+        'kiosk_done_seconds' => ['checkin.kiosk.done_seconds', 'Result screen shows for', 'How long the kiosk shows "Welcome" or "Checked out" before returning to the start screen. Done (or Enter) returns sooner. Allow time for a long message to be read out.', 2, 120, 'seconds'],
         'kiosk_audio_volume' => ['checkin.kiosk.audio.volume_percent', 'Volume', 'Volume of the tones and the spoken message.', 0, 100, '%', 'audio'],
         'kiosk_speech_rate' => ['checkin.kiosk.audio.speech_rate_percent', 'Speaking speed', '100% is normal speed.', 50, 200, '%', 'audio'],
     ];
@@ -161,4 +162,6 @@ class CheckInSettings
     public function kioskPairingTtlMinutes(): int { return $this->get('kiosk_pairing_ttl_minutes'); }
 
     public function kioskIdleResetSeconds(): int { return $this->get('kiosk_idle_reset_seconds'); }
+
+    public function kioskDoneSeconds(): int { return $this->get('kiosk_done_seconds'); }
 }
