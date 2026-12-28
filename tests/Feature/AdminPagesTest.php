@@ -196,8 +196,10 @@ class AdminPagesTest extends TestCase
     public function test_kiosk_audio_settings(): void
     {
         Livewire::test(CheckInSettingsPage::class)
-            ->assertSet('data.kiosk_speech_enabled', true)
-            ->set('data.kiosk_speech_enabled', false)
+            ->assertSet('data.kiosk_speak_title', true)
+            ->assertSet('data.kiosk_speak_message', true)
+            ->set('data.kiosk_speak_title', false)
+            ->set('data.kiosk_speak_message', false)
             ->set('data.kiosk_speech_rate', 120)
             ->set('data.kiosk_audio_volume', 50)
             ->call('save')
@@ -213,6 +215,36 @@ class AdminPagesTest extends TestCase
             ->get('/kiosk')
             ->assertSee('window.kioskAudio', false)
             ->assertSee('"speech":false', false);
+    }
+
+    public function test_heading_and_message_are_spoken_separately(): void
+    {
+        $settings = app(CheckInSettings::class);
+        $this->assertSame('Welcome, Ana! You\'re in.', $settings->spokenText('Welcome, Ana!', "You're in."));
+
+        $settings->setEnabled('kiosk_speak_message', false);
+        $this->assertSame('Welcome, Ana!', $settings->spokenText('Welcome, Ana!', "You're in."));
+        $this->assertTrue($settings->kioskAudio()['speech']);
+
+        $settings->setEnabled('kiosk_speak_message', true);
+        $settings->setEnabled('kiosk_speak_title', false);
+        $this->assertSame("You're in.", $settings->spokenText('Welcome, Ana!', "You're in."));
+
+        $settings->setEnabled('kiosk_speak_message', false);
+        $this->assertSame('', $settings->spokenText('Welcome, Ana!', "You're in."));
+        $this->assertFalse($settings->kioskAudio()['speech']);
+    }
+
+    public function test_old_speech_switch_carries_over_until_saved(): void
+    {
+        app(\App\Support\Settings::class)->set('checkin.kiosk_speech_enabled', '0');
+        $settings = app(CheckInSettings::class);
+
+        $this->assertFalse($settings->enabled('kiosk_speak_title'));
+        $this->assertFalse($settings->enabled('kiosk_speak_message'));
+
+        $settings->setEnabled('kiosk_speak_title', true);
+        $this->assertTrue($settings->enabled('kiosk_speak_title'));
     }
 
     public function test_ministry_wording_and_category_can_be_picked_or_created(): void

@@ -12,7 +12,9 @@
                     </p>
                 @endif
                 <div class="actions">
-                    <button type="button" class="btn btn-primary btn-lg" wire:click="checkOut">Check out</button>
+                    {{-- Focused so Enter (or a badge scanner's Enter) checks them out. --}}
+                    <button type="button" class="btn btn-primary btn-lg" wire:click="checkOut"
+                            x-init="$nextTick(() => $el.focus())">Check out</button>
                     @unless ($selfService)
                         <button type="button" class="btn btn-secondary" wire:click="startOver">Cancel</button>
                     @endunless
@@ -38,8 +40,10 @@
                     <h2 class="section-title">Your recent picks &amp; popular ministries</h2>
                     <div class="grid">
                         @foreach ($this->suggestedMinistries as $m)
-                            <button type="button" wire:key="s-{{ $m->id }}" class="btn btn-choice btn-featured"
-                                    wire:click="chooseMinistry({{ $m->id }})">{{ $m->name }}</button>
+                            {{-- The first one (their default ministry) is preselected: Enter picks it. --}}
+                            <button type="button" wire:key="s-{{ $m->id }}" class="btn btn-choice btn-featured @if ($loop->first) selected @endif"
+                                    @if ($loop->first) x-init="$nextTick(() => $el.focus())" @endif
+                                    wire:click="chooseMinistry({{ $m->id }})">{{ $m->name }}@if ($m->id === $this->volunteer?->default_ministry_id)<span class="choice-tag">Your usual</span>@endif</button>
                         @endforeach
                     </div>
                 @endif

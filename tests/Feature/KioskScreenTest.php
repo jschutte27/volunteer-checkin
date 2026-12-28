@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\CheckInSettingsPage;
 use App\Livewire\KioskScreen;
 use App\Models\Kiosk;
 use App\Models\Ministry;
 use App\Models\ScreeningQuestion;
 use App\Models\Visit;
+use App\Models\User;
 use App\Models\Volunteer;
+use App\Support\CheckInSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -69,6 +72,7 @@ class KioskScreenTest extends TestCase
             ->call('submitSearch')
             ->assertSet('step', 'checkout')
             ->assertSee('Hi Sam!')
+            ->assertSeeHtml('x-init="$nextTick(() => $el.focus())">Check out</button>')
             ->call('checkOut')
             ->assertSet('step', 'done')
             ->assertSee('Checked out');
@@ -87,6 +91,58 @@ class KioskScreenTest extends TestCase
             ->assertSet('step', 'done');
 
         $this->assertTrue(Visit::sole()->isOpen());
+    }
+
+    public function test_default_ministry_is_listed_first_and_preselected(): void
+    {
+        [$last, $default] = Ministry::factory()->count(2)->sequence(['name' => 'Bike Shop'], ['name' => 'Food Pantry'])->create();
+        $vol = Volunteer::factory()->create(['badge_code' => '1234', 'default_ministry_id' => $default->id, 'last_ministry_id' => $last->id]);
+
+        $html = $this->kiosk()->set('search', '1234')->call('submitSearch')
+            ->assertSet('step', 'ministry')
+            ->assertSeeInOrder(['Food Pantry', 'Your usual', 'Bike Shop'])
+            ->html();
+
+        // Only the default button is selected and focused, so Enter picks it.
+        $this->assertSame(1, substr_count($html, 'x-init="$nextTick(() => $el.focus())"'));
+        $this->assertMatchesRegularExpression('/btn-featured\s+selected\s*"[^<]*chooseMinistry\('.$default->id.'\)/', $html);
+    }
+
+    public function test_check_in_and_out_messages_are_customizable(): void
+    {
+        $this->actingAs(User::factory()->create(['email' => 'admin@example.org']));
+        Livewire::test(CheckInSettingsPage::class)
+            ->assertSee('Leave blank for the default: Welcome, {first_name}!')
+            ->set('data.checkin_title', 'Hello {name}')
+            ->set('data.checkin_message', 'Enjoy {ministry}, {first_name}.')
+            ->set('data.checkout_title', '  ')
+            ->set('data.checkout_message', 'Bye {first_name}, thanks for helping with {ministry}!')
+            ->call('save')
+            ->assertHasNoErrors();
+        $this->assertNull(app(CheckInSettings::class)->customMessage('checkout_title'));
+
+        $vol = Volunteer::factory()->create(['first_name' => 'Ana', 'last_name' => 'Ruiz', 'badge_code' => 'A1']);
+        $m = Ministry::factory()->create(['name' => 'Food Pantry']);
+
+        $this->kiosk()
+            ->set('search', 'A1')->call('submitSearch')
+            ->call('chooseMinistry', $m->id)
+            ->assertSee('Hello Ana Ruiz')->assertSee('Enjoy Food Pantry, Ana.')
+            ->assertDispatched('kiosk-feedback', tone: 'success', text: 'Hello Ana Ruiz. Enjoy Food Pantry, Ana.')
+            ->call('startOver')
+            ->set('search', 'A1')->call('submitSearch')
+            ->call('checkOut')
+            ->assertSee('Checked out')
+            ->assertSee('Bye Ana, thanks for helping with Food Pantry!');
+    }
+
+    public function test_message_placeholders_tidy_up_when_empty(): void
+    {
+        $settings = app(CheckInSettings::class);
+        $settings->setMessage('checkout_message', 'Thanks for {ministry} , {first_name}!');
+
+        $this->assertSame('Thanks for, Sam!', $settings->message('checkout_message', ['first_name' => 'Sam', 'ministry' => null]));
+        $this->assertSame('Welcome!', $settings->message('checkin_title', ['first_name' => '']));
     }
 
     public function test_failed_screening_shows_warning(): void

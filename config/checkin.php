@@ -37,7 +37,10 @@ return [
         // Feedback after check-in/out: a short tone and the browser's text-to-speech.
         'audio' => [
             'tones_enabled' => (bool) env('KIOSK_TONES_ENABLED', true),
-            'speech_enabled' => (bool) env('KIOSK_SPEECH_ENABLED', true),
+            // Read the heading ("Welcome, Ana!") and/or the message out loud.
+            // KIOSK_SPEECH_ENABLED (older) sets both.
+            'speak_title' => (bool) env('KIOSK_SPEAK_HEADING', env('KIOSK_SPEECH_ENABLED', true)),
+            'speak_message' => (bool) env('KIOSK_SPEAK_MESSAGE', env('KIOSK_SPEECH_ENABLED', true)),
             'volume_percent' => (int) env('KIOSK_AUDIO_VOLUME', 80),
             'speech_rate_percent' => (int) env('KIOSK_SPEECH_RATE', 100),
         ],

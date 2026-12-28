@@ -141,6 +141,10 @@ class CheckInServiceTest extends TestCase
 
         $ids = $this->service->suggestedMinistries($volunteer)->pluck('id')->all();
 
-        $this->assertSame([$last->id, $default->id, $popular->id], $ids);
+        $this->assertSame([$default->id, $last->id, $popular->id], $ids);
+
+        // Without a default (or with an inactive one) the last pick leads.
+        $volunteer->update(['default_ministry_id' => $inactive->id]);
+        $this->assertSame([$last->id, $popular->id], $this->service->suggestedMinistries($volunteer->fresh())->pluck('id')->all());
     }
 }

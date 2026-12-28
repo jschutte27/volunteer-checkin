@@ -82,7 +82,7 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 - **Branding:** logo (PNG, JPG, WebP or GIF, up to 1 MB), title and tagline, shown on the kiosk and admin panel. The logo is stored in the database, so containers need no shared storage.
 - **Admins:** who can use the admin panel, and whether each admin gets an email when someone signs up on a kiosk. Admins sign in with Google using the address entered here.
 - **Email:** the SMTP server for outgoing mail (sign-in codes, sign-up notices), with a **Send test email** button. Saved values override the `MAIL_*` environment variables; the password is stored encrypted with `APP_KEY`. With no SMTP server, mail is only written to the log and the emailed-code sign-in is hidden.
-- **Check-in settings:** the values below. The env variables are only defaults until someone saves the page.
+- **Check-in settings:** the values below. The env variables are only defaults until someone saves the page. It also has the **messages** shown after checking in or out (kiosk and `/me`, and spoken if that's on), with `{first_name}`, `{last_name}`, `{name}` and `{ministry}` placeholders. Blank means the built-in text.
 
 | Setting | Env default | Meaning |
 |---|---|---|
@@ -92,7 +92,8 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | Pairing QR code valid for | `KIOSK_PAIRING_TTL_MINUTES` (10) | How long a pairing QR code is valid |
 | Kiosk returns to start after | `KIOSK_IDLE_RESET_SECONDS` (60) | Idle time before the kiosk resets |
 | Play a tone | `KIOSK_TONES_ENABLED` (true) | Chime after check-in/out (lower tone if screening fails) |
-| Read the result out loud | `KIOSK_SPEECH_ENABLED` (true) | Browser text-to-speech (Web Speech API); the voice depends on the device |
+| Read the heading out loud | `KIOSK_SPEAK_HEADING` (true) | Speaks the heading after check-in/out, e.g. "Welcome, Ana!" (browser text-to-speech; the voice depends on the device) |
+| Read the message out loud | `KIOSK_SPEAK_MESSAGE` (true) | Speaks the message below the heading. `KIOSK_SPEECH_ENABLED=false` (older) turns both off |
 | Volume | `KIOSK_AUDIO_VOLUME` (80) | Percent, for tones and speech |
 | Speaking speed | `KIOSK_SPEECH_RATE` (100) | Percent of normal speed |
 | Allow sign-in with email code | `CHECKIN_EMAIL_CODE_SIGN_IN_ENABLED` (true) | Volunteers can sign in at `/me` with a 6-digit code emailed to them (expires in 10 minutes, single use, 5 tries, rate limited) |

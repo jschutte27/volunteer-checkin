@@ -235,7 +235,8 @@ class CheckInService
             ->limit($limit)
             ->pluck('ministry_id');
 
-        $ids = collect([$volunteer->last_ministry_id, $volunteer->default_ministry_id])
+        // Default first: the kiosk preselects the first suggestion, so Enter picks it.
+        $ids = collect([$volunteer->default_ministry_id, $volunteer->last_ministry_id])
             ->merge($popularIds)
             ->filter()
             ->unique()

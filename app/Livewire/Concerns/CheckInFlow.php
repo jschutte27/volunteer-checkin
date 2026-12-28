@@ -81,11 +81,14 @@ trait CheckInFlow
             return;
         }
 
+        $ministry = $volunteer->openVisit?->ministry?->name;
         if ($volunteer->openVisit) {
             $service->checkOut($volunteer->openVisit, $this->checkOutMethod());
         }
 
-        $this->finish('success', 'Checked out', "Thanks for serving today, {$volunteer->first_name}!");
+        $messages = app(\App\Support\CheckInSettings::class);
+        $values = ['first_name' => $volunteer->first_name, 'last_name' => $volunteer->last_name, 'ministry' => $ministry];
+        $this->finish('success', $messages->message('checkout_title', $values), $messages->message('checkout_message', $values));
     }
 
     // ---- Ministry ---------------------------------------------------
@@ -165,7 +168,9 @@ trait CheckInFlow
             $note = $volunteer->isPendingApproval() && app(\App\Support\CheckInSettings::class)->enabled('signup_requires_approval')
                 ? ' A staff member will confirm your registration before your next visit.'
                 : '';
-            $this->finish('success', "Welcome, {$volunteer->first_name}!", "You're checked in to {$ministry->name}. Thank you for being here!{$note}");
+            $messages = app(\App\Support\CheckInSettings::class);
+            $values = ['first_name' => $volunteer->first_name, 'last_name' => $volunteer->last_name, 'ministry' => $ministry->name];
+            $this->finish('success', $messages->message('checkin_title', $values), $messages->message('checkin_message', $values).$note);
         } else {
             $this->finish('warning', 'Not checked in', $result->failureMessage());
         }
@@ -188,6 +193,7 @@ trait CheckInFlow
     {
         $this->outcome = compact('tone', 'title', 'message');
         $this->step = 'done';
-        $this->dispatch('kiosk-feedback', tone: $tone, text: "{$title}. {$message}");
+        $text = app(\App\Support\CheckInSettings::class)->spokenText($title, $message);
+        $this->dispatch('kiosk-feedback', tone: $tone, text: $text);
     }
 }
