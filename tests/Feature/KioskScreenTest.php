@@ -136,6 +136,29 @@ class KioskScreenTest extends TestCase
             ->assertSee('Bye Ana, thanks for helping with Food Pantry!');
     }
 
+    public function test_result_screen_time_is_a_setting_and_done_is_focused(): void
+    {
+        $vol = Volunteer::factory()->create(['badge_code' => 'D1']);
+        $m = Ministry::factory()->create();
+
+        $this->kiosk()
+            ->set('search', 'D1')->call('submitSearch')->call('chooseMinistry', $m->id)
+            ->assertSet('step', 'done')
+            ->assertSeeHtml('$wire.startOver(), 6000)')
+            ->assertSeeHtml('x-init="$nextTick(() => $el.focus())">Done</button>')
+            ->call('startOver')
+            ->assertSet('step', 'start');
+
+        $this->actingAs(User::factory()->create(['email' => 'admin@example.org']));
+        Livewire::test(CheckInSettingsPage::class)
+            ->set('data.kiosk_done_seconds', 1)->call('save')->assertHasErrors(['data.kiosk_done_seconds'])
+            ->set('data.kiosk_done_seconds', 15)->call('save')->assertHasNoErrors();
+
+        Livewire::withCookie(config('checkin.kiosk.cookie'), 'kiosk-token')->test(KioskScreen::class)
+            ->set('search', 'D1')->call('submitSearch')->call('checkOut')
+            ->assertSeeHtml('$wire.startOver(), 15000)');
+    }
+
     public function test_message_placeholders_tidy_up_when_empty(): void
     {
         $settings = app(CheckInSettings::class);

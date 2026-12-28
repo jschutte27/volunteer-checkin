@@ -91,6 +91,7 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | Kiosk stays paired without use for | `KIOSK_TOKEN_TTL_DAYS` (30) | How long a kiosk stays paired without being used |
 | Pairing QR code valid for | `KIOSK_PAIRING_TTL_MINUTES` (10) | How long a pairing QR code is valid |
 | Kiosk returns to start after | `KIOSK_IDLE_RESET_SECONDS` (60) | Idle time before the kiosk resets |
+| Result screen shows for | `KIOSK_DONE_SECONDS` (6) | How long "Welcome" / "Checked out" stays up before the start screen (Done or Enter returns sooner) |
 | Play a tone | `KIOSK_TONES_ENABLED` (true) | Chime after check-in/out (lower tone if screening fails) |
 | Read the heading out loud | `KIOSK_SPEAK_HEADING` (true) | Speaks the heading after check-in/out, e.g. "Welcome, Ana!" (browser text-to-speech; the voice depends on the device) |
 | Read the message out loud | `KIOSK_SPEAK_MESSAGE` (true) | Speaks the message below the heading. `KIOSK_SPEECH_ENABLED=false` (older) turns both off |
