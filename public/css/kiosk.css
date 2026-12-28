@@ -62,6 +62,8 @@ h1 { font-size: 2.1rem; margin: 0 0 20px; }
 .btn-choice { width: 100%; text-align: left; background: var(--card); border: 2px solid #d9dee2; font-size: 1.4rem; }
 .btn-choice:active, .btn-choice.selected { border-color: var(--primary); background: var(--accent); }
 .btn-featured { border-color: var(--primary); font-weight: 600; }
+.btn-choice:focus-visible, .btn-choice.selected:focus, .btn-primary:focus { outline: 3px solid var(--primary); outline-offset: 3px; }
+.choice-tag { float: right; font-size: .9rem; font-weight: 600; color: var(--muted); margin-left: 12px; line-height: 2.1; }
 
 .actions { display: flex; gap: 16px; margin-top: 32px; flex-wrap: wrap; }
 

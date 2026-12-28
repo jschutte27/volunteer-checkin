@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Support\CheckInSettings;
 use BackedEnum;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -37,6 +38,7 @@ class CheckInSettingsPage extends Page
         $this->form->fill([
             ...collect(CheckInSettings::FIELDS)->keys()->mapWithKeys(fn ($key) => [$key => $settings->get($key)])->all(),
             ...collect(CheckInSettings::TOGGLES)->keys()->mapWithKeys(fn ($key) => [$key => $settings->enabled($key)])->all(),
+            ...collect(CheckInSettings::MESSAGES)->keys()->mapWithKeys(fn ($key) => [$key => $settings->customMessage($key)])->all(),
         ]);
     }
 
@@ -58,6 +60,14 @@ class CheckInSettingsPage extends Page
             fn (array $f, string $key) => Toggle::make($key)->label($f[1])->helperText($f[2])
         );
 
+        $messages = collect(CheckInSettings::MESSAGES)->map(
+            fn (array $m, string $key) => (str_ends_with($key, '_title') ? TextInput::make($key) : Textarea::make($key)->rows(2))
+                ->label($m[0])
+                ->placeholder($m[1])
+                ->helperText('Leave blank for the default: '.$m[1])
+                ->maxLength($m[2])
+        );
+
         $audioKeys = collect(CheckInSettings::FIELDS)->filter(fn ($f) => ($f[6] ?? null) === 'audio')->keys()
             ->merge(collect(CheckInSettings::TOGGLES)->filter(fn ($f) => $f[3] === 'audio')->keys());
 
@@ -72,6 +82,10 @@ class CheckInSettingsPage extends Page
                 Section::make('Volunteer sign-in')->columnSpanFull()
                     ->description('Volunteers open '.url('/me').', sign in with Google or an email code, and check in or out. Their volunteer record must have that email address.')
                     ->schema($toggles->only(['self_check_in_enabled', 'email_code_sign_in_enabled'])->values()->all()),
+                Section::make('Messages')->columnSpanFull()->columns(2)
+                    ->description('Shown on the kiosk and on /me after checking in or out, and read out loud when that is on. You can use '
+                        .implode(', ', CheckInSettings::PLACEHOLDERS).'. A pending sign-up still gets a note that a staff member will confirm their registration.')
+                    ->schema($messages->values()->all()),
                 Section::make('Kiosk audio')->columnSpanFull()
                     ->description('Feedback after someone checks in or out. Some browsers only play sound after the screen has been touched once since the page loaded.')
                     ->columns(2)
@@ -89,6 +103,8 @@ class CheckInSettingsPage extends Page
                 $settings->set($key, (int) $value);
             } elseif (array_key_exists($key, CheckInSettings::TOGGLES)) {
                 $settings->setEnabled($key, (bool) $value);
+            } elseif (array_key_exists($key, CheckInSettings::MESSAGES)) {
+                $settings->setMessage($key, $value);
             }
         }
 

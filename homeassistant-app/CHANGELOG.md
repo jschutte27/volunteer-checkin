@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+
+- "Where are you serving": the volunteer's default ministry is listed first (marked "Your usual") and preselected, so pressing Enter continues. Without a default, their last ministry is preselected.
+- The Check out button is focused when a checked-in volunteer is selected, so pressing Enter (or scanning their badge) checks them out.
+- Custom check-in and check-out messages (Settings → Check-in settings → Messages), with `{first_name}`, `{last_name}`, `{name}` and `{ministry}` placeholders. Shown on the kiosk and /me, and spoken when that's on.
+- Kiosk audio: separate switches to read the heading and the message out loud (they replace "Read the result out loud" and start with its value).
+
 ## 0.4.2
 
 - Check-ins list: filter by duration (at least / at most, in hours) and by how the visit ended ("Out by", including "Still here"). The Duration column can be sorted.

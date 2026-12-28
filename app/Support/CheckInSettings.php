@@ -30,10 +30,59 @@ class CheckInSettings
         'self_check_in_enabled' => ['checkin.self_check_in_enabled', 'Let volunteers sign in and check in themselves', 'Volunteers sign in at /me with Google or an email code, using the email on their volunteer record, then check in or out.', 'self'],
         'email_code_sign_in_enabled' => ['checkin.email_code_sign_in_enabled', 'Allow sign-in with email code', 'Besides Google, volunteers can type their email and get a one-time 6-digit code. Works with any email provider. Needs email set up under Settings → Email.', 'self'],
         'kiosk_tones_enabled' => ['checkin.kiosk.audio.tones_enabled', 'Play a tone', 'A short chime after check-in or check-out (a lower one if screening fails).', 'audio'],
-        'kiosk_speech_enabled' => ['checkin.kiosk.audio.speech_enabled', 'Read the result out loud', "Uses the kiosk browser's built-in text-to-speech. The voice depends on the device.", 'audio'],
+        'kiosk_speak_title' => ['checkin.kiosk.audio.speak_title', 'Read the heading out loud', "For example \"Welcome, Ana!\". Uses the kiosk browser's built-in text-to-speech; the voice depends on the device.", 'audio'],
+        'kiosk_speak_message' => ['checkin.kiosk.audio.speak_message', 'Read the message out loud', 'For example "You\'re checked in to Food Pantry…", or why screening failed.', 'audio'],
     ];
 
+    /**
+     * Messages shown (and spoken) after checking in or out: key => [label, default, max length].
+     * Placeholders: {first_name}, {last_name}, {name}, {ministry}.
+     */
+    public const MESSAGES = [
+        'checkin_title' => ['Check-in heading', 'Welcome, {first_name}!', 120],
+        'checkin_message' => ['Check-in message', "You're checked in to {ministry}. Thank you for being here!", 500],
+        'checkout_title' => ['Check-out heading', 'Checked out', 120],
+        'checkout_message' => ['Check-out message', 'Thanks for serving today, {first_name}!', 500],
+    ];
+
+    public const PLACEHOLDERS = ['{first_name}', '{last_name}', '{name}', '{ministry}'];
+
     public function __construct(private Settings $settings) {}
+
+    /** The saved text for a message, or null when the default is used. */
+    public function customMessage(string $key): ?string
+    {
+        $stored = trim((string) $this->settings->get('checkin.'.$key));
+
+        return $stored === '' ? null : $stored;
+    }
+
+    public function setMessage(string $key, ?string $value): void
+    {
+        $value = trim((string) $value);
+        $this->settings->set('checkin.'.$key, $value === '' ? null : $value);
+    }
+
+    /**
+     * A message with its placeholders filled in.
+     *
+     * @param  array{first_name?: ?string, last_name?: ?string, ministry?: ?string}  $values
+     */
+    public function message(string $key, array $values): string
+    {
+        $first = (string) ($values['first_name'] ?? '');
+        $last = (string) ($values['last_name'] ?? '');
+
+        $text = strtr($this->customMessage($key) ?? self::MESSAGES[$key][1], [
+            '{first_name}' => $first,
+            '{last_name}' => $last,
+            '{name}' => trim("{$first} {$last}"),
+            '{ministry}' => (string) ($values['ministry'] ?? ''),
+        ]);
+
+        // Tidy up after an empty placeholder, e.g. "Welcome, !".
+        return trim(preg_replace(['/\s+([,.!?])/u', '/[,;:]([.!?])/u', '/\s{2,}/u'], ['$1', '$1', ' '], $text));
+    }
 
     public function get(string $key): int
     {
@@ -53,9 +102,18 @@ class CheckInSettings
         $this->settings->set('checkin.'.$key, $value === null ? null : (string) $value);
     }
 
+    /** Toggles that replaced an older one: until saved, they follow its saved value. */
+    private const REPLACED = [
+        'kiosk_speak_title' => 'kiosk_speech_enabled',
+        'kiosk_speak_message' => 'kiosk_speech_enabled',
+    ];
+
     public function enabled(string $key): bool
     {
         $stored = $this->settings->get('checkin.'.$key);
+        if ($stored === null && isset(self::REPLACED[$key])) {
+            $stored = $this->settings->get('checkin.'.self::REPLACED[$key]);
+        }
 
         return $stored !== null ? $stored === '1' : (bool) config(self::TOGGLES[$key][0]);
     }
@@ -74,10 +132,24 @@ class CheckInSettings
     {
         return [
             'tones' => $this->enabled('kiosk_tones_enabled'),
-            'speech' => $this->enabled('kiosk_speech_enabled'),
+            'speech' => $this->enabled('kiosk_speak_title') || $this->enabled('kiosk_speak_message'),
             'volume' => $this->get('kiosk_audio_volume') / 100,
             'rate' => $this->get('kiosk_speech_rate') / 100,
         ];
+    }
+
+    /** What the kiosk reads out after check-in or out, per the two speech switches. */
+    public function spokenText(string $title, string $message): string
+    {
+        $title = $this->enabled('kiosk_speak_title') ? trim($title) : '';
+        $message = $this->enabled('kiosk_speak_message') ? trim($message) : '';
+
+        if ($title === '' || $message === '') {
+            return $title.$message;
+        }
+
+        // A pause between the two: add a full stop unless the heading ends a sentence.
+        return (preg_match('/[.!?]$/u', $title) ? $title : $title.'.').' '.$message;
     }
 
     public function autoCheckoutMinutes(): int { return $this->get('auto_checkout_minutes'); }
