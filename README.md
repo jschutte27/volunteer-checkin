@@ -92,6 +92,8 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | Pairing QR code valid for | `KIOSK_PAIRING_TTL_MINUTES` (10) | How long a pairing QR code is valid |
 | Kiosk returns to start after | `KIOSK_IDLE_RESET_SECONDS` (60) | Idle time before the kiosk resets |
 | Result screen shows for | `KIOSK_DONE_SECONDS` (6) | How long "Welcome" / "Checked out" stays up before the start screen (Done or Enter returns sooner) |
+| Number badges automatically | `CHECKIN_AUTO_BADGE_NUMBERS` (true) | A volunteer saved without a badge code (added, edited, signed up on the kiosk or imported) gets the next number |
+| Badge numbers start at | `CHECKIN_BADGE_NUMBER_START` (6000) | First number handed out; after that, one more than the highest numeric badge code at or above it. The old app's badges (its volunteer IDs) are below 6000 |
 | Play a tone | `KIOSK_TONES_ENABLED` (true) | Chime after check-in/out (lower tone if screening fails) |
 | Read the heading out loud | `KIOSK_SPEAK_HEADING` (true) | Speaks the heading after check-in/out, e.g. "Welcome, Ana!" (browser text-to-speech; the voice depends on the device) |
 | Read the message out loud | `KIOSK_SPEAK_MESSAGE` (true) | Speaks the message below the heading. `KIOSK_SPEECH_ENABLED=false` (older) turns both off |

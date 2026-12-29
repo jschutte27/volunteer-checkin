@@ -7,6 +7,7 @@ use App\Filament\Pages\CheckInSettingsPage;
 use App\Filament\Pages\Reports;
 use App\Filament\Resources\Kiosks\Pages\ListKiosks;
 use App\Filament\Resources\Visits\Pages\ListVisits;
+use App\Filament\Resources\Volunteers\Pages\CreateVolunteer;
 use App\Filament\Resources\Volunteers\Pages\EditVolunteer;
 use App\Filament\Resources\Volunteers\Pages\ViewVolunteer;
 use App\Filament\Resources\Visits\Tables\VisitsTable;
@@ -298,6 +299,47 @@ class AdminPagesTest extends TestCase
 
         Livewire::test(ViewVolunteer::class, ['record' => $vol->getRouteKey()])
             ->assertSee(['Remote sign-in', 'Emergency contact name', 'Sam Lee', '555-0142']);
+    }
+
+    public function test_badge_numbers_are_generated_when_blank(): void
+    {
+        // Old badges sit below the start, and codes with letters are ignored.
+        Volunteer::query()->update(['badge_code' => null]);
+        Volunteer::factory()->create(['badge_code' => '5393']);
+        Volunteer::factory()->create(['badge_code' => 'V99999']);
+
+        Livewire::test(CreateVolunteer::class)
+            ->assertSee('Leave blank to give them the next badge number.')
+            ->fillForm(['first_name' => 'Ann', 'last_name' => 'Lee', 'badge_code' => ''])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame('6000', Volunteer::where('first_name', 'Ann')->value('badge_code'));
+
+        // Typed codes are kept; the next number follows the highest one at or above the start.
+        $typed = Volunteer::factory()->create(['badge_code' => '6100']);
+        $this->assertSame('6100', $typed->badge_code);
+        $this->assertSame('6101', Volunteer::factory()->create(['badge_code' => null])->badge_code);
+
+        // Clearing a code on edit hands out a new one.
+        $ann = Volunteer::where('first_name', 'Ann')->sole();
+        Livewire::test(EditVolunteer::class, ['record' => $ann->getRouteKey()])
+            ->fillForm(['badge_code' => ''])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('6102', $ann->fresh()->badge_code);
+    }
+
+    public function test_badge_number_start_and_switch_are_settings(): void
+    {
+        Livewire::test(CheckInSettingsPage::class)
+            ->assertSee(['Badges', 'Number badges automatically', 'Badge numbers start at'])
+            ->assertSet('data.badge_number_start', 6000)
+            ->assertSet('data.auto_badge_numbers', true)
+            ->set('data.badge_number_start', 8000)
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame('8000', Volunteer::factory()->create(['badge_code' => null])->badge_code);
+
+        Livewire::test(CheckInSettingsPage::class)->set('data.auto_badge_numbers', false)->call('save');
+        $this->assertNull(Volunteer::factory()->create(['badge_code' => null])->badge_code);
+        Livewire::test(CreateVolunteer::class)->assertDontSee('Leave blank to give them the next badge number.');
     }
 
     public function test_kiosk_row_action_says_edit(): void

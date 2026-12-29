@@ -49,12 +49,12 @@ class CheckInSettingsPage extends Page
         $numbers = collect(CheckInSettings::FIELDS)->map(
             fn (array $f, string $key) => TextInput::make($key)
                 ->label($f[1])
-                ->helperText($f[2].' Default: '.$settings->default($key).' '.$f[5].'.')
+                ->helperText(rtrim($f[2].' Default: '.$settings->default($key).' '.$f[5]).'.')
                 ->integer()
                 ->required()
                 ->minValue($f[3])
                 ->maxValue($f[4])
-                ->suffix($f[5])
+                ->suffix($f[5] ?: null)
         );
         $toggles = collect(CheckInSettings::TOGGLES)->map(
             fn (array $f, string $key) => Toggle::make($key)->label($f[1])->helperText($f[2])
@@ -68,14 +68,21 @@ class CheckInSettingsPage extends Page
                 ->maxLength($m[2])
         );
 
-        $audioKeys = collect(CheckInSettings::FIELDS)->filter(fn ($f) => ($f[6] ?? null) === 'audio')->keys()
-            ->merge(collect(CheckInSettings::TOGGLES)->filter(fn ($f) => $f[3] === 'audio')->keys());
+        $section = fn (string $name) => collect(CheckInSettings::FIELDS)->filter(fn ($f) => ($f[6] ?? null) === $name)->keys()
+            ->merge(collect(CheckInSettings::TOGGLES)->filter(fn ($f) => $f[3] === $name)->keys());
+        $audioKeys = $section('audio');
+        $badgeKeys = $section('badges');
 
         return $schema
             ->statePath('data')
             ->components([
                 Section::make('Check-in and kiosks')->columnSpanFull()->columns(2)
-                    ->schema($numbers->except($audioKeys->all())->values()->all()),
+                    ->schema($numbers->except([...$audioKeys, ...$badgeKeys])->values()->all()),
+                Section::make('Badges')->columnSpanFull()->columns(2)
+                    ->schema([
+                        ...$toggles->only($badgeKeys->all())->values()->all(),
+                        ...$numbers->only($badgeKeys->all())->values()->all(),
+                    ]),
                 Section::make('Sign-up')->columnSpanFull()
                     ->description('New volunteers registering themselves on the kiosk.')
                     ->schema($toggles->only(['kiosk_signup_enabled', 'signup_requires_approval'])->values()->all()),

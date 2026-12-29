@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Volunteers\Schemas;
 
+use App\Support\CheckInSettings;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -27,7 +28,8 @@ class VolunteerForm
                         TextInput::make('cell_phone')->tel()->maxLength(50),
                         TextInput::make('home_phone')->tel()->maxLength(50),
                         TextInput::make('badge_code')
-                            ->helperText('The value on the volunteer\'s barcode or QR badge.')
+                            ->helperText(fn () => 'The value on the volunteer\'s barcode or QR badge.'
+                                .(app(CheckInSettings::class)->autoBadgeNumbers() ? ' Leave blank to give them the next badge number.' : ''))
                             ->unique(ignoreRecord: true)
                             ->maxLength(255),
                         TextInput::make('emergency_contact_name')->maxLength(255),
