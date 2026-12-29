@@ -144,7 +144,7 @@ Done and tested (29 feature tests passing, `docker compose exec app php artisan 
 - Schema in `database/migrations/2026_12_19_000100_create_checkin_tables.php`: ministries, volunteers, screening_questions, visits, visit_answers, kiosks, kiosk_pairings, auto_checkout_runs, announcements. Tables that map to legacy ones carry a `legacy_id` for the data migration.
 - Kiosk: `app/Livewire/KioskScreen.php` + `resources/views/livewire/kiosk-screen.blade.php`. Plain CSS and JS in `public/` (no Node build). Speech and tones use browser APIs.
 - Pairing: `app/Http/Controllers/Kiosk/*`, `app/Services/KioskPairingService.php`, `app/Http/Middleware/EnsureKiosk.php`. The token is claimed only by the browser session holding the pairing secret. The admin must type the code shown on the kiosk, and the approval page shows the requester's IP and user agent.
-- Admin: Google-only login (`app/Filament/Pages/Auth/GoogleLogin.php`, `app/Http/Controllers/Auth/GoogleAuthController.php`) with the `ADMIN_EMAILS` allow-list checked on every request. Filament resources for check-ins (Who is here / Today / All tabs, check-out, auto check-out), volunteers, areas, screening questions, announcements and kiosks (rename, revoke).
+- Admin: Google-only login (`app/Filament/Pages/Auth/GoogleLogin.php`, `app/Http/Controllers/Auth/GoogleAuthController.php`) with the `ADMIN_EMAILS` allow-list checked on every request. Filament resources for check-ins (Who is here / Today / All tabs, check-out, auto check-out), volunteers, areas, screening questions, announcements and kiosks (edit, revoke).
 - Auto check-out: `php artisan checkin:auto-checkout`, scheduled every 15 min (`routes/console.php`).
 
 Gotchas found:

@@ -99,6 +99,14 @@ class LegacyImportTest extends TestCase
         $this->assertSame(1, Volunteer::count());
         $this->assertSame('ada@example.org', $ada->fresh()->email);
 
+        // Emergency contact and remote sign-in can come from a spreadsheet too.
+        VolunteerImporter::test(['legacy_id' => 'legacy_id', 'emergency_contact_name' => 'emergency_contact_name',
+            'emergency_contact_phone' => 'emergency_contact_phone', 'remote_login' => 'remote_login'])
+            ->import(['legacy_id' => 100, 'emergency_contact_name' => 'Charles Babbage',
+                'emergency_contact_phone' => '555-0199', 'remote_login' => 'no'])->assertImported();
+        $ada->refresh();
+        $this->assertSame(['Charles Babbage', '555-0199', false], [$ada->emergency_contact_name, $ada->emergency_contact_phone, $ada->remote_login]);
+
         // Unknown default ministry is ignored, not a failure.
         $this->importVolunteer(['legacy_id' => 101, 'first_name' => 'Bob', 'default_ministry' => 'Nope'])->assertImported();
         $this->assertNull(Volunteer::where('legacy_id', 101)->value('default_ministry_id'));

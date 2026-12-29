@@ -93,6 +93,21 @@ class KioskScreenTest extends TestCase
         $this->assertTrue(Visit::sole()->isOpen());
     }
 
+    public function test_scanner_enter_code_enter_checks_in(): void
+    {
+        $vol = Volunteer::factory()->create(['badge_code' => '1234']);
+
+        $this->kiosk()
+            ->assertSeeHtml("if (term !== '') \$wire.submitSearch(term)")
+            ->assertDontSeeHtml('wire:submit="submitSearch"')
+            ->call('submitSearch', '')
+            ->assertSet('step', 'start')
+            // The scanned code arrives with the call, before the debounced search syncs.
+            ->call('submitSearch', ' 1234 ')
+            ->assertSet('step', 'ministry')
+            ->assertSet('volunteerId', $vol->id);
+    }
+
     public function test_default_ministry_is_listed_first_and_preselected(): void
     {
         [$last, $default] = Ministry::factory()->count(2)->sequence(['name' => 'Bike Shop'], ['name' => 'Food Pantry'])->create();

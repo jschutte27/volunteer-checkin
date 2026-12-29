@@ -44,7 +44,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_volunteer_signs_in_with_matching_google_email(): void
     {
-        $jane = Volunteer::factory()->create(['first_name' => 'Jane', 'email' => 'Jane.Doe@Example.org']);
+        $jane = Volunteer::factory()->remoteLogin()->create(['first_name' => 'Jane', 'email' => 'Jane.Doe@Example.org']);
         $this->assertSame('jane.doe@example.org', $jane->email);
 
         $this->get('/auth/google/volunteer');
@@ -60,7 +60,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_unknown_or_inactive_email_is_rejected(): void
     {
-        Volunteer::factory()->inactive()->create(['email' => 'old@example.org']);
+        Volunteer::factory()->remoteLogin()->inactive()->create(['email' => 'old@example.org']);
 
         foreach (['nobody@example.org', 'old@example.org'] as $email) {
             $this->get('/auth/google/volunteer');
@@ -74,7 +74,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_unverified_google_email_is_rejected(): void
     {
-        Volunteer::factory()->create(['email' => 'jane@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'jane@example.org']);
 
         $this->get('/auth/google/volunteer');
         $this->fakeGoogle('jane@example.org', verified: false);
@@ -85,7 +85,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_admin_sign_in_still_requires_the_admin_list(): void
     {
-        Volunteer::factory()->create(['email' => 'jane@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'jane@example.org']);
 
         $this->get('/auth/google');
         $this->fakeGoogle('jane@example.org');
@@ -96,7 +96,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_check_in_and_out_from_the_phone(): void
     {
-        $jane = Volunteer::factory()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
+        $jane = Volunteer::factory()->remoteLogin()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
         $pantry = Ministry::factory()->create(['name' => 'Food Pantry']);
         $q = ScreeningQuestion::factory()->create(['expected_answer' => true]);
         $this->signInAs('jane@example.org');
@@ -123,9 +123,9 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_shared_family_email_picks_who_is_checking_in(): void
     {
-        $mom = Volunteer::factory()->create(['first_name' => 'Mary', 'email' => 'family@example.org']);
-        $kid = Volunteer::factory()->create(['first_name' => 'Tim', 'email' => 'family@example.org']);
-        $other = Volunteer::factory()->create(['first_name' => 'Zed', 'email' => 'zed@example.org']);
+        $mom = Volunteer::factory()->remoteLogin()->create(['first_name' => 'Mary', 'email' => 'family@example.org']);
+        $kid = Volunteer::factory()->remoteLogin()->create(['first_name' => 'Tim', 'email' => 'family@example.org']);
+        $other = Volunteer::factory()->remoteLogin()->create(['first_name' => 'Zed', 'email' => 'zed@example.org']);
         $this->signInAs('family@example.org');
 
         Livewire::test(VolunteerScreen::class)
@@ -141,7 +141,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_deactivated_volunteer_loses_access_immediately(): void
     {
-        $jane = Volunteer::factory()->create(['email' => 'jane@example.org']);
+        $jane = Volunteer::factory()->remoteLogin()->create(['email' => 'jane@example.org']);
         $this->signInAs('jane@example.org');
         $component = Livewire::test(VolunteerScreen::class)->assertSet('volunteerId', $jane->id);
 
@@ -151,9 +151,30 @@ class VolunteerSelfCheckInTest extends TestCase
         $this->get('/me')->assertRedirect('/me/sign-in');
     }
 
+    public function test_remote_sign_in_can_be_turned_off_per_volunteer(): void
+    {
+        // Off unless an admin turns it on.
+        $this->assertFalse(Volunteer::factory()->create()->fresh()->remote_login);
+
+        $jane = Volunteer::factory()->remoteLogin()->create(['email' => 'jane@example.org']);
+
+        $this->signInAs('jane@example.org');
+        $component = Livewire::test(VolunteerScreen::class)->assertSet('volunteerId', $jane->id);
+
+        // Switching it off ends existing sessions and blocks new Google sign-ins.
+        $jane->update(['remote_login' => false]);
+        $component->call('checkOut')->assertUnauthorized();
+        $this->get('/me')->assertRedirect('/me/sign-in');
+
+        $this->get('/auth/google/volunteer');
+        $this->fakeGoogle('jane@example.org');
+        $this->get('/auth/google/callback')->assertRedirect('/me/sign-in')->assertSessionHas('volunteer_error');
+
+    }
+
     public function test_remember_cookie_restores_the_sign_in(): void
     {
-        Volunteer::factory()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
 
         $this->signInAs('jane@example.org');
         $token = \Illuminate\Support\Facades\Cookie::queued('volunteer_remember')->getValue();
@@ -174,7 +195,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_admin_can_sign_out_a_volunteers_phones(): void
     {
-        $jane = Volunteer::factory()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
+        $jane = Volunteer::factory()->remoteLogin()->create(['first_name' => 'Jane', 'email' => 'jane@example.org']);
         $this->signInAs('jane@example.org');
         $token = \Illuminate\Support\Facades\Cookie::queued('volunteer_remember')->getValue();
         $this->get('/me')->assertOk();
@@ -196,7 +217,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_sign_out(): void
     {
-        Volunteer::factory()->create(['email' => 'jane@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'jane@example.org']);
         $this->signInAs('jane@example.org');
 
         $token = \Illuminate\Support\Facades\Cookie::queued('volunteer_remember')->getValue();
@@ -209,7 +230,7 @@ class VolunteerSelfCheckInTest extends TestCase
 
     public function test_can_be_turned_off(): void
     {
-        Volunteer::factory()->create(['email' => 'jane@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'jane@example.org']);
         $this->signInAs('jane@example.org');
         app(CheckInSettings::class)->setEnabled('self_check_in_enabled', false);
 

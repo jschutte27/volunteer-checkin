@@ -12,13 +12,13 @@ class AdminAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function fakeGoogleUser(string $email, bool $verified = true): void
+    private function fakeGoogleUser(string $email, bool $verified = true, string $avatar = 'https://example.org/a.png'): void
     {
         $user = (new SocialiteUser)->setRaw(['email_verified' => $verified])->map([
             'id' => 'google-123',
             'name' => 'Test Admin',
             'email' => $email,
-            'avatar' => 'https://example.org/a.png',
+            'avatar' => $avatar,
         ]);
 
         Socialite::shouldReceive('driver->user')->andReturn($user);
@@ -46,6 +46,16 @@ class AdminAuthTest extends TestCase
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => 'admin@example.org', 'google_id' => 'google-123']);
         $this->get('/admin')->assertOk();
+    }
+
+    public function test_long_google_avatar_urls_are_kept(): void
+    {
+        $avatar = 'https://lh3.googleusercontent.com/a-/'.str_repeat('x', 1500).'=s96-c';
+        $this->fakeGoogleUser('admin@example.org', avatar: $avatar);
+
+        $this->get('/auth/google/callback')->assertRedirect('/admin');
+
+        $this->assertSame($avatar, User::where('email', 'admin@example.org')->value('avatar_url'));
     }
 
     public function test_other_google_accounts_are_rejected(): void

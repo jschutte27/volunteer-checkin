@@ -4,7 +4,7 @@ A web replacement for the Love INC Volunteer Check-In desktop app (VB.NET + SQL 
 
 - **Kiosk** (`/kiosk`): volunteers scan a badge or type their name, choose the ministry they're serving in, answer any screening questions, and check in. The same flow checks them out.
 - **Kiosk sign-up:** new volunteers tap "New here? Sign up" on the kiosk, enter their name (plus optional email and phone) and check in straight away. With "New sign-ups need approval" on, they can check in once; after that an admin must approve them (Volunteers shows a "waiting for approval" count). Both options are under Check-in settings.
-- **Volunteer self check-in** (`/me`): volunteers sign in with Google or an email code, using the email on their volunteer record, and check in or out. Several volunteers can share one email (a family); they pick who is checking in. This can be turned off under Check-in settings.
+- **Volunteer self check-in** (`/me`): volunteers sign in with Google or an email code, using the email on their volunteer record, and check in or out. Several volunteers can share one email (a family); they pick who is checking in. Each volunteer needs **Allow remote sign-in** switched on in their record (off by default; the kiosk works either way), and the whole feature can be turned off under Check-in settings.
 - **Admin** (`/admin`): Who is here, check-in history, volunteers, ministries, screening questions, the kiosk announcement, and paired kiosks. Sign-in is Google only, limited to an allow-list.
 - **Kiosk pairing:** a new kiosk shows a QR code. An admin scans it on a phone, signs in, types the 6-character code shown on the kiosk and approves the device. The kiosk then gets a long-lived device cookie that only works for the kiosk screens, and admins can revoke it.
 
@@ -116,7 +116,7 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | File | Columns | Matched to existing records by |
 |---|---|---|
 | Ministries | `name` (required), `category`, `active`, `legacy_id` | `legacy_id`, then name |
-| Volunteers | `first_name`, `last_name` (required for new), `email`, `cell_phone`, `home_phone`, `badge_code`, `comment`, `active`, `default_ministry` (name), `legacy_id`, `id` | `id`, then `legacy_id`, then email |
+| Volunteers | `first_name`, `last_name` (required for new), `email`, `cell_phone`, `home_phone`, `emergency_contact_name`, `emergency_contact_phone`, `badge_code`, `comment`, `active`, `remote_login`, `default_ministry` (name), `legacy_id`, `id` | `id`, then `legacy_id`, then email |
 | Check-ins | `checked_in_at` (required), `checked_out_at`, `volunteer_legacy_id` or `volunteer_email`, `ministry` (name), `auto_checkout` (1/0), `comment`, `legacy_id` | `legacy_id` |
 
 - Re-importing the same file updates records instead of duplicating them. Blank cells never clear existing values, so a file with just `legacy_id` and `email` adds emails to existing volunteers.

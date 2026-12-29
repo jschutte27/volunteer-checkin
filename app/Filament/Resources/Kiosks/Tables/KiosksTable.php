@@ -26,7 +26,7 @@ class KiosksTable
                 TextColumn::make('expires_at')->dateTime()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->recordActions([
-                EditAction::make()->label('Rename'),
+                EditAction::make(),
                 Action::make('revoke')
                     ->icon(Heroicon::OutlinedNoSymbol)
                     ->color('danger')

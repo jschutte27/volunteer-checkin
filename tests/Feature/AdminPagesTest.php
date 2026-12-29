@@ -5,11 +5,15 @@ namespace Tests\Feature;
 use App\Filament\Pages\BrandingSettings;
 use App\Filament\Pages\CheckInSettingsPage;
 use App\Filament\Pages\Reports;
+use App\Filament\Resources\Kiosks\Pages\ListKiosks;
 use App\Filament\Resources\Visits\Pages\ListVisits;
+use App\Filament\Resources\Volunteers\Pages\EditVolunteer;
+use App\Filament\Resources\Volunteers\Pages\ViewVolunteer;
 use App\Filament\Resources\Visits\Tables\VisitsTable;
 use App\Filament\Widgets\MinistryTotals;
 use App\Filament\Widgets\DailyTotals;
 use App\Filament\Widgets\VolunteerTotals;
+use App\Models\Kiosk;
 use App\Models\Ministry;
 use App\Models\User;
 use App\Models\Visit;
@@ -277,6 +281,32 @@ class AdminPagesTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('Office', Ministry::where('name', 'Front Desk')->value('category'));
+    }
+
+    public function test_volunteer_remote_sign_in_and_emergency_contact(): void
+    {
+        $vol = Volunteer::factory()->create(['email' => 'pat@example.org']);
+
+        Livewire::test(EditVolunteer::class, ['record' => $vol->getRouteKey()])
+            ->assertFormSet(['remote_login' => false])
+            ->fillForm(['remote_login' => true, 'emergency_contact_name' => 'Sam Lee', 'emergency_contact_phone' => '555-0142'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $vol->refresh();
+        $this->assertSame([true, 'Sam Lee', '555-0142'], [$vol->remote_login, $vol->emergency_contact_name, $vol->emergency_contact_phone]);
+
+        Livewire::test(ViewVolunteer::class, ['record' => $vol->getRouteKey()])
+            ->assertSee(['Remote sign-in', 'Emergency contact name', 'Sam Lee', '555-0142']);
+    }
+
+    public function test_kiosk_row_action_says_edit(): void
+    {
+        $kiosk = Kiosk::factory()->create();
+
+        Livewire::test(ListKiosks::class)
+            ->assertTableActionExists('edit', record: $kiosk)
+            ->assertDontSee('Rename');
     }
 
     public function test_form_and_detail_sections_span_the_full_width(): void

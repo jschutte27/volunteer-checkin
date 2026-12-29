@@ -58,7 +58,7 @@ class EmailSignInTest extends TestCase
 
     public function test_volunteer_signs_in_with_emailed_code(): void
     {
-        $vera = Volunteer::factory()->create(['email' => 'vera@example.org']);
+        $vera = Volunteer::factory()->remoteLogin()->create(['email' => 'vera@example.org']);
 
         $this->requestCode('Vera@Example.org ')->assertRedirect('/me/sign-in/code');
         $this->assertMatchesRegularExpression('/^\d{6}$/', $this->sentCode);
@@ -80,9 +80,19 @@ class EmailSignInTest extends TestCase
         $this->assertDatabaseCount('volunteer_login_codes', 0);
     }
 
+    public function test_no_code_for_volunteers_without_remote_sign_in(): void
+    {
+        Volunteer::factory()->create(['email' => 'kiosk-only@example.org']);
+
+        $this->post('/me/sign-in/email', ['email' => 'kiosk-only@example.org'])->assertRedirect('/me/sign-in/code');
+
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('volunteer_login_codes', 0);
+    }
+
     public function test_wrong_code_is_rejected_and_code_locks_after_five_tries(): void
     {
-        Volunteer::factory()->create(['email' => 'vera@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'vera@example.org']);
         $this->requestCode();
         $wrong = str_pad((string) (((int) $this->sentCode + 1) % 1000000), 6, '0', STR_PAD_LEFT);
 
@@ -97,7 +107,7 @@ class EmailSignInTest extends TestCase
 
     public function test_code_works_once_and_expires(): void
     {
-        Volunteer::factory()->create(['email' => 'vera@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'vera@example.org']);
         $this->requestCode();
         $code = $this->sentCode;
 
@@ -114,7 +124,7 @@ class EmailSignInTest extends TestCase
 
     public function test_only_the_newest_code_works(): void
     {
-        Volunteer::factory()->create(['email' => 'vera@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'vera@example.org']);
         $this->requestCode();
         $first = $this->sentCode;
         Mail::fake();
@@ -128,7 +138,7 @@ class EmailSignInTest extends TestCase
 
     public function test_code_requests_are_rate_limited_per_email(): void
     {
-        Volunteer::factory()->create(['email' => 'vera@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'vera@example.org']);
 
         for ($i = 0; $i < 5; $i++) {
             $this->post('/me/sign-in/email', ['email' => 'vera@example.org'])->assertSessionHasNoErrors();
@@ -180,7 +190,7 @@ class EmailSignInTest extends TestCase
 
     public function test_too_many_wrong_codes_in_a_day_pauses_code_sign_in_for_that_email(): void
     {
-        Volunteer::factory()->create(['email' => 'vera@example.org']);
+        Volunteer::factory()->remoteLogin()->create(['email' => 'vera@example.org']);
 
         // 3 codes x 5 wrong guesses = 15 failures.
         for ($round = 0; $round < 3; $round++) {

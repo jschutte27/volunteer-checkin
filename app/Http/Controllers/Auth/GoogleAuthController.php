@@ -77,7 +77,8 @@ class GoogleAuthController extends Controller
             'name' => $google->getName() ?: $email,
             'email' => $email,
             'google_id' => $google->getId(),
-            'avatar_url' => $google->getAvatar(),
+            // A profile picture is cosmetic: never let an odd URL block sign-in.
+            'avatar_url' => strlen((string) $google->getAvatar()) <= 4000 ? $google->getAvatar() : null,
             'last_login_at' => now(),
             'is_admin' => true,
         ]);

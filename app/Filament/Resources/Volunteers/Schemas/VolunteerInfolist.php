@@ -28,8 +28,11 @@ class VolunteerInfolist
                     ->schema([
                         TextEntry::make('full_name')->label('Name'),
                         TextEntry::make('email')->placeholder('-'),
+                        IconEntry::make('remote_login')->label('Remote sign-in')->boolean(),
                         TextEntry::make('cell_phone')->placeholder('-'),
                         TextEntry::make('home_phone')->placeholder('-'),
+                        TextEntry::make('emergency_contact_name')->placeholder('-'),
+                        TextEntry::make('emergency_contact_phone')->placeholder('-'),
                         TextEntry::make('badge_code')->placeholder('-'),
                         IconEntry::make('active')->boolean(),
                         TextEntry::make('defaultMinistry.name')->label('Default ministry')->placeholder('-'),
