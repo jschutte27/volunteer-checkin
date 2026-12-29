@@ -22,6 +22,12 @@ return [
     // Volunteers can also sign in at /me with a code emailed to them (needs email set up).
     'email_code_sign_in_enabled' => (bool) env('CHECKIN_EMAIL_CODE_SIGN_IN_ENABLED', true),
 
+    // A volunteer saved without a badge code gets the next number from here up.
+    'badges' => [
+        'auto_number' => (bool) env('CHECKIN_AUTO_BADGE_NUMBERS', true),
+        'start' => (int) env('CHECKIN_BADGE_NUMBER_START', 6000),
+    ],
+
     'signup' => [
         'enabled' => (bool) env('CHECKIN_SIGNUP_ENABLED', true),
         'requires_approval' => (bool) env('CHECKIN_SIGNUP_REQUIRES_APPROVAL', true),

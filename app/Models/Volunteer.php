@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CheckInSettings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -30,6 +31,13 @@ class Volunteer extends Model
                 $volunteer->approved_at = now();
             }
         });
+
+        // New or edited without a badge code: hand out the next number, if that's switched on.
+        static::saving(function (Volunteer $volunteer) {
+            if (blank($volunteer->badge_code) && app(CheckInSettings::class)->autoBadgeNumbers()) {
+                $volunteer->badge_code = (string) self::nextBadgeNumber();
+            }
+        });
     }
 
     protected function casts(): array
@@ -41,6 +49,22 @@ class Volunteer extends Model
             'signed_up_at' => 'datetime',
             'approved_at' => 'datetime',
         ];
+    }
+
+    /** One more than the highest all-digit badge code at or above the start, or the start itself. */
+    public static function nextBadgeNumber(): int
+    {
+        $start = app(CheckInSettings::class)->badgeNumberStart();
+
+        // Longest first, then highest: the first all-digit code is the largest number
+        // (ignoring leading zeros), without needing a database-specific cast.
+        $highest = self::query()->whereNotNull('badge_code')
+            ->orderByRaw('length(badge_code) desc')->orderByDesc('badge_code')
+            ->toBase()->select('badge_code')->cursor()
+            ->map(fn ($row) => $row->badge_code)
+            ->first(fn ($code) => ctype_digit((string) $code));
+
+        return max($start, $highest !== null ? (int) $highest + 1 : $start);
     }
 
     public function isPendingApproval(): bool

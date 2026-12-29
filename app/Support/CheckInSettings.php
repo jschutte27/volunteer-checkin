@@ -18,6 +18,7 @@ class CheckInSettings
         'kiosk_pairing_ttl_minutes' => ['checkin.kiosk.pairing_ttl_minutes', 'Pairing QR code valid for', 'How long a kiosk pairing QR code can be approved.', 2, 60, 'minutes'],
         'kiosk_idle_reset_seconds' => ['checkin.kiosk.idle_reset_seconds', 'Kiosk returns to start after', 'Idle time before the kiosk clears the screen for the next person.', 15, 600, 'seconds'],
         'kiosk_done_seconds' => ['checkin.kiosk.done_seconds', 'Result screen shows for', 'How long the kiosk shows "Welcome" or "Checked out" before returning to the start screen. Done (or Enter) returns sooner. Allow time for a long message to be read out.', 2, 120, 'seconds'],
+        'badge_number_start' => ['checkin.badges.start', 'Badge numbers start at', 'The first number handed out. Later volunteers get one more than the highest numeric badge code at or above it.', 1, 999999999, '', 'badges'],
         'kiosk_audio_volume' => ['checkin.kiosk.audio.volume_percent', 'Volume', 'Volume of the tones and the spoken message.', 0, 100, '%', 'audio'],
         'kiosk_speech_rate' => ['checkin.kiosk.audio.speech_rate_percent', 'Speaking speed', '100% is normal speed.', 50, 200, '%', 'audio'],
     ];
@@ -26,6 +27,7 @@ class CheckInSettings
      * On/off switches: key => [config path, label, help, section]
      */
     public const TOGGLES = [
+        'auto_badge_numbers' => ['checkin.badges.auto_number', 'Number badges automatically', 'A volunteer saved without a badge code (added by staff, signed up on the kiosk, or imported) gets the next free number.', 'badges'],
         'kiosk_signup_enabled' => ['checkin.signup.enabled', 'Let new volunteers sign up on the kiosk', 'Shows a "New here? Sign up" button on the kiosk start screen.', 'signup'],
         'signup_requires_approval' => ['checkin.signup.requires_approval', 'New sign-ups need approval', 'A new volunteer can check in once straight away. After that they need an admin to approve them (Volunteers → Waiting for approval).', 'signup'],
         'self_check_in_enabled' => ['checkin.self_check_in_enabled', 'Let volunteers sign in and check in themselves', 'Volunteers sign in at /me with Google or an email code, using the email on their volunteer record, then check in or out.', 'self'],
@@ -164,4 +166,8 @@ class CheckInSettings
     public function kioskIdleResetSeconds(): int { return $this->get('kiosk_idle_reset_seconds'); }
 
     public function kioskDoneSeconds(): int { return $this->get('kiosk_done_seconds'); }
+
+    public function autoBadgeNumbers(): bool { return $this->enabled('auto_badge_numbers'); }
+
+    public function badgeNumberStart(): int { return $this->get('badge_number_start'); }
 }

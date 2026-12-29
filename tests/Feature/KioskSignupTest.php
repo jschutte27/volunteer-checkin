@@ -47,6 +47,13 @@ class KioskSignupTest extends TestCase
         return $kiosk->call('submitSignup');
     }
 
+    public function test_sign_up_gets_the_next_badge_number(): void
+    {
+        $this->signUp();
+
+        $this->assertSame((string) config('checkin.badges.start'), Volunteer::sole()->badge_code);
+    }
+
     public function test_sign_up_button_follows_the_setting(): void
     {
         $this->kiosk()->assertSee('New here? Sign up');

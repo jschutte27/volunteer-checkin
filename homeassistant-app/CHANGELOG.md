@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.6
+
+- Automatic badge numbers: a volunteer saved without a badge code gets the next number, whether added or edited by staff, signed up on the kiosk, or imported. New **Badges** section under Check-in settings to turn this off and set the starting number (default 6000, above the old app's badge numbers). The next number is one more than the highest numeric badge code at or above the start.
+
 ## 0.4.5
 
 - Volunteers have an **Allow remote sign-in** switch. Only volunteers with it on can sign in with Google or an email code to check in on their own device; turning it off also signs out their devices. The kiosk works for everyone. There's a column and filter on the Volunteers list.
