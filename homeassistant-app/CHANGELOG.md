@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.5
+
+- Volunteers have an **Allow remote sign-in** switch. Only volunteers with it on can sign in with Google or an email code to check in on their own device; turning it off also signs out their devices. The kiosk works for everyone. There's a column and filter on the Volunteers list.
+- **It's off by default**, including for kiosk sign-ups. On update, it's switched on only for volunteers currently signed in on a device; turn it on for anyone else who should use self check-in.
+- Volunteers have an emergency contact name and phone number. Both can be imported from the volunteers CSV, as can `remote_login`.
+- The kiosk list's "Rename" action is now "Edit".
+- Fix: badge scanners that send "Enter, code, Enter" no longer lose the code. An Enter in an empty box is ignored, and the box stays typeable while a lookup runs.
+- Fix: Google sign-in failed on MariaDB for accounts with a very long profile picture URL ("Data too long for column 'avatar_url'"). The column now holds long URLs; the update runs its migration automatically.
+
 ## 0.4.4
 
 - New setting "Result screen shows for" (Check-in settings, default 6 seconds): how long the kiosk shows "Welcome" or "Checked out" before returning to the start screen.

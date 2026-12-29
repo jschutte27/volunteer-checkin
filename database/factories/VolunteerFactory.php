@@ -17,6 +17,12 @@ class VolunteerFactory extends Factory
         ];
     }
 
+    /** Allowed to sign in with Google or an email code (off by default). */
+    public function remoteLogin(): static
+    {
+        return $this->state(['remote_login' => true]);
+    }
+
     public function inactive(): static
     {
         return $this->state(['active' => false]);

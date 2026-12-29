@@ -69,11 +69,16 @@ class KioskScreen extends Component
     }
 
     /** Enter key: a badge scan or a single name match selects straight away. */
-    public function submitSearch(): void
+    public function submitSearch(?string $term = null): void
     {
-        $term = trim($this->search);
-        if ($term === '') {
+        // The browser passes what is in the box, so a scan isn't lost to the search debounce.
+        $term = mb_substr(trim($term ?? $this->search), 0, 100);
+        if ($term === '' || $this->step !== 'start') {
             return;
+        }
+        if ($term !== $this->search) {
+            $this->search = $term;
+            unset($this->matches);
         }
 
         $byBadge = Volunteer::active()->where('badge_code', $term)->first();

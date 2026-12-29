@@ -149,6 +149,8 @@ class KioskSignupTest extends TestCase
     {
         $this->signUp(['email' => 'nina@example.org'])->call('chooseMinistry', $this->pantry->id);
         Visit::query()->update(['checked_out_at' => now()]);
+        // Remote sign-in starts off for kiosk sign-ups; an admin turned it on.
+        Volunteer::sole()->update(['remote_login' => true]);
         app(\App\Support\VolunteerSession::class)->login('nina@example.org');
 
         Livewire::test(VolunteerScreen::class)->assertSet('step', 'pending');

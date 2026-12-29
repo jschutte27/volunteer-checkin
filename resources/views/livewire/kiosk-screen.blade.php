@@ -22,8 +22,11 @@
                 @endif
 
                 <h1>Scan your badge or type your name</h1>
-                <form wire:submit="submitSearch" class="search-form" autocomplete="off">
-                    <input type="text" class="search-input" wire:model.live.debounce.200ms="search"
+                {{-- Scanners send "Enter, code, Enter": an empty Enter is ignored, and the box is never locked
+                     (wire:submit makes it read-only mid-request, which would swallow the scanned digits). --}}
+                <form x-on:submit.prevent="const term = $refs.search.value.trim(); if (term !== '') $wire.submitSearch(term)"
+                      class="search-form" autocomplete="off">
+                    <input type="text" class="search-input" x-ref="search" wire:model.live.debounce.200ms="search"
                            placeholder="First or last name…" x-init="$el.focus()" x-on:blur="refocus($el)"
                            autocapitalize="words" spellcheck="false" aria-label="Your name or badge code">
                 </form>
@@ -83,7 +86,7 @@
                         </label>
                     </div>
                     <div class="field-row">
-                        <label>Email <span class="optional">(optional, lets you sign in and check in yourself)</span>
+                        <label>Email <span class="optional">(optional)</span>
                             <input type="email" class="search-input search-small" wire:model="email" autocapitalize="off" spellcheck="false" maxlength="255">
                             @error('email')<span class="error">{{ $message }}</span>@enderror
                         </label>

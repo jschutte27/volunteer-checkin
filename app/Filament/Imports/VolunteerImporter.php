@@ -10,8 +10,8 @@ use Filament\Actions\Imports\Models\Import;
 
 /**
  * Volunteers CSV: first_name, last_name (required for new volunteers), email,
- * cell_phone, home_phone, badge_code, comment, active, default_ministry (name),
- * legacy_id, id.
+ * cell_phone, home_phone, emergency_contact_name, emergency_contact_phone,
+ * badge_code, comment, active, remote_login, default_ministry (name), legacy_id, id.
  *
  * Matches an existing volunteer by id, then legacy_id, then email, so the same
  * file can be imported again, or used to add emails to existing volunteers.
@@ -34,9 +34,12 @@ class VolunteerImporter extends Importer
             ImportColumn::make('email')->rules(['nullable', 'email', 'max:255'])->ignoreBlankState(),
             ImportColumn::make('cell_phone')->rules(['nullable', 'max:50'])->ignoreBlankState(),
             ImportColumn::make('home_phone')->rules(['nullable', 'max:50'])->ignoreBlankState(),
+            ImportColumn::make('emergency_contact_name')->rules(['nullable', 'max:255'])->ignoreBlankState(),
+            ImportColumn::make('emergency_contact_phone')->rules(['nullable', 'max:50'])->ignoreBlankState(),
             ImportColumn::make('badge_code')->rules(['nullable', 'max:100'])->ignoreBlankState(),
             ImportColumn::make('comment')->rules(['nullable', 'max:2000'])->ignoreBlankState(),
             ImportColumn::make('active')->boolean()->rules(['nullable', 'boolean'])->ignoreBlankState(),
+            ImportColumn::make('remote_login')->label('Allow remote sign-in')->boolean()->rules(['nullable', 'boolean'])->ignoreBlankState(),
             ImportColumn::make('default_ministry')->label('Default ministry (name)')->rules(['nullable', 'max:255'])->ignoreBlankState()
                 // Unknown names are ignored: the default only orders the kiosk's suggestions.
                 ->fillRecordUsing(function (Volunteer $record, ?string $state, Importer $importer): void {

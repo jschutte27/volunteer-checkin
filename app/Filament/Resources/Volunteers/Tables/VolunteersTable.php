@@ -36,10 +36,12 @@ class VolunteersTable
                     ->state(fn (Volunteer $record) => $record->isPendingApproval() ? 'Waiting for approval' : ($record->signed_up_at ? 'Signed up' : null))
                     ->color(fn (?string $state) => $state === 'Waiting for approval' ? 'warning' : 'gray')
                     ->placeholder(''),
+                IconColumn::make('remote_login')->label('Remote sign-in')->boolean()->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('active')->boolean(),
             ])
             ->filters([
                 TernaryFilter::make('active')->default(true),
+                TernaryFilter::make('remote_login')->label('Remote sign-in'),
                 TernaryFilter::make('approval')
                     ->label('Approval')
                     ->placeholder('All')

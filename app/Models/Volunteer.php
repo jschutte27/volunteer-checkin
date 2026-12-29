@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'first_name', 'last_name', 'badge_code', 'email', 'cell_phone', 'home_phone',
+    'first_name', 'last_name', 'badge_code', 'email', 'remote_login', 'cell_phone', 'home_phone',
+    'emergency_contact_name', 'emergency_contact_phone',
     'default_ministry_id', 'last_ministry_id', 'last_checked_in_at', 'active', 'comment', 'legacy_id',
     'signed_up_at', 'approved_at', 'approved_by',
 ])]
@@ -35,6 +36,7 @@ class Volunteer extends Model
     {
         return [
             'active' => 'boolean',
+            'remote_login' => 'boolean',
             'last_checked_in_at' => 'datetime',
             'signed_up_at' => 'datetime',
             'approved_at' => 'datetime',
@@ -67,11 +69,11 @@ class Volunteer extends Model
         return Attribute::set(fn (?string $value) => filled($value) ? strtolower(trim($value)) : null);
     }
 
-    /** @return \Illuminate\Support\Collection<int, int> ids of active volunteers using this email */
+    /** @return \Illuminate\Support\Collection<int, int> ids of active volunteers allowed to sign in remotely with this email */
     public static function idsForEmail(string $email): \Illuminate\Support\Collection
     {
         // lower() as well, in case older or imported rows weren't normalised.
-        return self::active()->whereRaw('lower(email) = ?', [strtolower(trim($email))])->orderBy('first_name')->pluck('id');
+        return self::active()->where('remote_login', true)->whereRaw('lower(email) = ?', [strtolower(trim($email))])->orderBy('first_name')->pluck('id');
     }
 
     protected function fullName(): Attribute
