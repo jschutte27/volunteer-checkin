@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Widgets\Concerns\CollapsibleReport;
 use App\Filament\Widgets\Concerns\UsesReportPeriod;
 use App\Services\ReportService;
 use Filament\Actions\Action;
@@ -12,16 +13,21 @@ use Filament\Widgets\TableWidget;
 
 class MinistryTotals extends TableWidget
 {
+    use CollapsibleReport;
     use UsesReportPeriod;
 
-    protected static ?int $sort = 4;
+    public const HEADING = 'Hours by ministry';
+
+    protected string $view = 'filament.widgets.report-table';
+
+    protected static ?int $sort = 5;
 
     protected int|string|array $columnSpan = 'full';
 
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Hours by ministry')
+            ->heading($this->tableHeading())
             ->query(fn () => app(ReportService::class)->ministryTotals($this->period()))
             ->defaultSort('period_minutes', 'desc')
             ->paginated([10, 25, 50])

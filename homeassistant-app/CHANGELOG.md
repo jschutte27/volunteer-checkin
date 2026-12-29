@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.7
+
+- New report **Hours by volunteer and ministry**: one row per volunteer per ministry, with hours, visits and last visit. It follows the Reports page's period and ministry filters, can be searched and sorted, and downloads as CSV.
+- New Reports filter **Only volunteers with hours** (on by default): the volunteer reports leave out rows that would show 0.0 hours (under 3 minutes, usually a check-in and straight back out). Turn it off to include them, and every active volunteer in "Hours by volunteer".
+- **Print** button on Reports: a printable page with the same filters and every row of each report. Checkboxes choose which reports to include (remembered on that browser); print it or save it as a PDF. "Hours by volunteer and ministry" lists the volunteer on every row (once per ministry), with a total at the bottom.
+- The report tables on the Reports page start collapsed, so the page stays short. Click a heading to open it. The dashboard is unchanged.
+
 ## 0.4.6
 
 - Automatic badge numbers: a volunteer saved without a badge code gets the next number, whether added or edited by staff, signed up on the kiosk, or imported. New **Badges** section under Check-in settings to turn this off and set the starting number (default 6000, above the old app's badge numbers). The next number is one more than the highest numeric badge code at or above the start.

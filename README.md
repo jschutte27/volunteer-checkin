@@ -137,11 +137,12 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 
 ## Reports
 
-**Admin → Reports.** Pick a period (preset or custom range) and optionally one or more ministries. The page shows:
+**Admin → Reports.** Pick a period (preset or custom range) and optionally one or more ministries. **Only volunteers with hours** (on by default) leaves rows that would show 0.0 hours (under 3 minutes) out of the volunteer reports; turn it off to include them and list every active volunteer too. The page shows:
 
 - total hours, visits, volunteers and days with activity
 - a chart of visits and hours per day
-- hours by volunteer, by ministry and by day; each table can be downloaded as CSV
+- hours by volunteer, by volunteer and ministry (one row per volunteer per ministry), by ministry and by day; each table can be downloaded as CSV. The tables start collapsed: click a heading to open it
 - **Download all visits (CSV):** one row per check-in
+- **Print:** opens a printable page in a new tab with the same filters and every row of each report (no paging). Tick the reports to include (remembered on that browser), then **Print**, or choose "Save as PDF" in the print dialog. Each long report starts on a new page, and column headings repeat on every page
 
 Hours count only completed visits that passed screening. Visits belong to the period by their check-in time. Each volunteer's page shows their totals and full check-in history. The volunteer list has a **Not seen in** filter for finding volunteers who have stopped coming.

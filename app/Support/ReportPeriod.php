@@ -25,6 +25,8 @@ final readonly class ReportPeriod
         public CarbonImmutable $end,
         /** @var list<int> Empty means all ministries. */
         public array $ministryIds = [],
+        /** Volunteer reports list only people with hours in the period; off lists every active volunteer. */
+        public bool $withHoursOnly = true,
     ) {}
 
     /** @param  array<string, mixed>|null  $filters  Reports page filter state */
@@ -56,7 +58,7 @@ final readonly class ReportPeriod
             fn ($id) => is_numeric($id),
         ))));
 
-        return new self($start->startOfDay(), $end->endOfDay(), $ministryIds);
+        return new self($start->startOfDay(), $end->endOfDay(), $ministryIds, (bool) ($filters['with_hours_only'] ?? true));
     }
 
     public function label(): string

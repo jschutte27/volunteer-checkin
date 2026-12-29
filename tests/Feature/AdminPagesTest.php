@@ -13,6 +13,7 @@ use App\Filament\Resources\Volunteers\Pages\ViewVolunteer;
 use App\Filament\Resources\Visits\Tables\VisitsTable;
 use App\Filament\Widgets\MinistryTotals;
 use App\Filament\Widgets\DailyTotals;
+use App\Filament\Widgets\VolunteerMinistryTotals;
 use App\Filament\Widgets\VolunteerTotals;
 use App\Models\Kiosk;
 use App\Models\Ministry;
@@ -95,6 +96,47 @@ class AdminPagesTest extends TestCase
         Livewire::test(MinistryTotals::class, ['pageFilters' => $filters])->assertOk()->assertSee(Ministry::first()->name);
         Livewire::test(DailyTotals::class, ['pageFilters' => $filters])->assertOk()->assertSee(now()->format('M j, Y'));
         Livewire::test(Reports::class)->set('filters.preset', 'custom')->assertOk();
+    }
+
+    public function test_hours_by_volunteer_and_ministry(): void
+    {
+        $vol = Volunteer::first();
+        $pantry = Ministry::first();
+        $shop = Ministry::factory()->create(['name' => 'Bike Shop']);
+        // Setup gave 2 hours in the pantry (plus an open visit). Add 1.5 + 0.5 hours in the shop.
+        foreach ([90, 30] as $minutes) {
+            Visit::create(['volunteer_id' => $vol->id, 'ministry_id' => $shop->id,
+                'checked_in_at' => now()->subDays(2), 'checked_out_at' => now()->subDays(2)->addMinutes($minutes)]);
+        }
+        $other = Volunteer::factory()->create(['last_name' => 'Zimmer']);
+        Visit::create(['volunteer_id' => $other->id, 'ministry_id' => $pantry->id,
+            'checked_in_at' => now()->subDays(40), 'checked_out_at' => now()->subDays(40)->addHour()]);
+
+        Livewire::test(VolunteerMinistryTotals::class, ['pageFilters' => ['preset' => 'last_30']])
+            ->assertOk()
+            ->assertSee('Hours by volunteer and ministry')
+            ->assertSeeInOrder([$vol->full_name, 'Bike Shop', '2.0', '2', $vol->full_name, $pantry->name, '2.0', '1'])
+            ->assertDontSee('Zimmer') // outside the period
+            ->sortTable('period_minutes', 'desc')->assertOk()
+            ->searchTable($vol->last_name)->assertOk()
+            ->callTableAction('csv')->assertFileDownloaded();
+
+        Livewire::test(VolunteerMinistryTotals::class, ['pageFilters' => ['preset' => 'last_30', 'ministry_ids' => [$shop->id]]])
+            ->assertSee('Bike Shop')->assertDontSee($pantry->name);
+    }
+
+    public function test_report_tables_start_collapsed_on_the_reports_page_only(): void
+    {
+        $html = Livewire::test(VolunteerMinistryTotals::class, ['collapsible' => true])->html();
+        $this->assertStringContainsString('fi-collapsible', $html);
+        $this->assertMatchesRegularExpression('/isCollapsed:\s+true/', $html);
+
+        // The dashboard's ministry table stays open.
+        $this->assertStringNotContainsString('fi-collapsible', Livewire::test(MinistryTotals::class)->html());
+        // The Reports page asks for its tables collapsible (widgets load lazily, so check the config).
+        $this->get('/admin/reports')->assertOk();
+        $configs = collect((new Reports)->getWidgets())->filter(fn ($w) => $w instanceof \Filament\Widgets\WidgetConfiguration);
+        $this->assertSame(4, $configs->filter(fn ($w) => $w->getProperties()['collapsible'] ?? false)->count());
     }
 
     public function test_csv_downloads(): void
