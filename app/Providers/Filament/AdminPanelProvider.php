@@ -4,7 +4,9 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\GoogleLogin;
 use App\Support\Branding;
+use App\Http\Controllers\ReportPrintController;
 use Filament\Http\Middleware\Authenticate;
+use Illuminate\Support\Facades\Route;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -51,6 +53,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // Printable reports: a plain page, behind the same admin sign-in.
+            ->authenticatedRoutes(fn () => Route::get('reports/print', ReportPrintController::class)->name('reports.print'));
     }
 }

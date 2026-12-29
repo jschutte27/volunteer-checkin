@@ -16,13 +16,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ReportService
 {
+    /**
+     * "Only volunteers with hours" hides anyone under this: less than 3 minutes shows as 0.0 hours
+     * (usually a check-in and straight back out).
+     */
+    public const MIN_MINUTES = 3;
+
     /** Countable visits in the period (optionally only some ministries). */
     public function visits(ReportPeriod $period): Builder
     {
         return Visit::query()
             ->countable()
-            ->whereBetween('checked_in_at', [$period->start, $period->end])
-            ->when($period->ministryIds, fn (Builder $q, array $ids) => $q->whereIn('ministry_id', $ids));
+            ->whereBetween('visits.checked_in_at', [$period->start, $period->end])
+            ->when($period->ministryIds, fn (Builder $q, array $ids) => $q->whereIn('visits.ministry_id', $ids));
     }
 
     /**
@@ -43,7 +49,10 @@ class ReportService
         ];
     }
 
-    /** Volunteers with visits in the period, with visits, hours, days active, last visit. */
+    /**
+     * Volunteers with hours in the period (or, with "only volunteers with hours" off, every
+     * active volunteer as well), with visits, hours, days active, last visit.
+     */
     public function volunteerTotals(ReportPeriod $period): Builder
     {
         $scope = fn ($q) => $q->countable()
@@ -51,7 +60,14 @@ class ReportService
             ->when($period->ministryIds, fn ($q, $ids) => $q->whereIn('ministry_id', $ids));
 
         return Volunteer::query()
-            ->whereHas('visits', $scope)
+            ->when(
+                $period->withHoursOnly,
+                fn ($q) => $q->where(Visit::query()
+                    ->selectRaw('coalesce(sum(duration_minutes), 0)')
+                    ->whereColumn('visits.volunteer_id', 'volunteers.id')
+                    ->tap($scope), '>=', self::MIN_MINUTES),
+                fn ($q) => $q->where(fn ($w) => $w->where('active', true)->orWhereHas('visits', $scope)),
+            )
             ->withCount(['visits as period_visits' => $scope])
             ->withSum(['visits as period_minutes' => $scope], 'duration_minutes')
             ->withMax(['visits as period_last_visit' => $scope], 'checked_in_at')
@@ -75,6 +91,24 @@ class ReportService
                 ->selectRaw('count(distinct volunteer_id)')
                 ->whereColumn('visits.ministry_id', 'ministries.id')
                 ->tap($scope)]);
+    }
+
+    /**
+     * One row per volunteer and ministry with visits in the period: visits, hours, last visit.
+     * The row key is the lowest visit id in the group, so tables can tell rows apart.
+     */
+    public function volunteerMinistryTotals(ReportPeriod $period): Builder
+    {
+        return $this->visits($period)
+            ->join('volunteers', 'volunteers.id', '=', 'visits.volunteer_id')
+            ->join('ministries', 'ministries.id', '=', 'visits.ministry_id')
+            ->groupBy('visits.volunteer_id', 'visits.ministry_id', 'volunteers.first_name', 'volunteers.last_name', 'ministries.name')
+            ->select([
+                'visits.volunteer_id', 'visits.ministry_id',
+                'volunteers.first_name', 'volunteers.last_name', 'ministries.name as ministry_name',
+            ])
+            ->selectRaw('min(visits.id) as id, count(*) as period_visits, coalesce(sum(visits.duration_minutes), 0) as period_minutes, max(visits.checked_in_at) as period_last_visit')
+            ->when($period->withHoursOnly, fn ($q) => $q->havingRaw('sum(visits.duration_minutes) >= ?', [self::MIN_MINUTES]));
     }
 
     /**
@@ -169,6 +203,23 @@ class ReportService
         ], function () use ($query) {
             foreach ($query->cursor() as $m) {
                 yield [$m->name, $m->category, $m->period_visits, $m->period_volunteers, round(($m->period_minutes ?? 0) / 60, 2)];
+            }
+        });
+    }
+
+    public function volunteerMinistryTotalsCsv(ReportPeriod $period): StreamedResponse
+    {
+        $query = $this->volunteerMinistryTotals($period)
+            ->orderBy('volunteers.last_name')->orderBy('volunteers.first_name')->orderBy('ministries.name');
+
+        return $this->csv("volunteer-ministry-hours-{$period->fileSuffix()}.csv", [
+            'Volunteer ID', 'First name', 'Last name', 'Ministry', 'Visits', 'Hours', 'Last visit',
+        ], function () use ($query) {
+            foreach ($query->toBase()->cursor() as $r) {
+                yield [
+                    $r->volunteer_id, $r->first_name, $r->last_name, $r->ministry_name, $r->period_visits,
+                    round(($r->period_minutes ?? 0) / 60, 2), $r->period_last_visit,
+                ];
             }
         });
     }

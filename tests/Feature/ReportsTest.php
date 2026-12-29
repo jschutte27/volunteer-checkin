@@ -104,6 +104,70 @@ class ReportsTest extends TestCase
         $this->assertSame(90, (int) $rows[1]->period_minutes);
     }
 
+    public function test_only_volunteers_with_hours_switch(): void
+    {
+        $idle = Volunteer::factory()->create(['last_name' => 'Idle']);
+        $instant = Volunteer::factory()->create(['last_name' => 'Instant']);
+        $this->visit($instant, $this->office, '2026-12-11 10:00', 2); // in and straight out: shows as 0.0 hours
+        Volunteer::factory()->inactive()->create(['last_name' => 'Gone']);
+
+        // Default: only people with hours.
+        $names = fn (array $f = []) => $this->reports->volunteerTotals($this->period($f))->orderBy('last_name')->pluck('last_name')->all();
+        $this->assertSame(['Doe', 'Smith'], $names());
+
+        // Off: every active volunteer, plus anyone with visits.
+        $this->assertSame(['Doe', 'Idle', 'Instant', 'Smith'], $names(['with_hours_only' => false]));
+
+        $pairs = fn (array $f = []) => $this->reports->volunteerMinistryTotals($this->period($f))
+            ->orderBy('volunteers.last_name')->orderBy('ministries.name')->get()
+            ->map(fn ($r) => "{$r->last_name}/{$r->ministry_name}/{$r->period_minutes}")->all();
+        $this->assertSame(['Doe/Office/30', 'Doe/Pantry/180', 'Smith/Pantry/90'], $pairs());
+        $this->assertContains('Instant/Office/2', $pairs(['with_hours_only' => false]));
+
+        // 3 minutes shows as 0.1 hours, so it counts.
+        $this->visit($instant, $this->pantry, '2026-12-12 10:00', 3);
+        $this->assertContains('Instant/Pantry/3', $pairs());
+        $this->assertNotContains('Instant/Office/2', $pairs());
+        $this->assertContains('Instant', $names());
+    }
+
+    public function test_print_page_shows_every_report_for_the_filters(): void
+    {
+        $this->get(route('filament.admin.reports.print'))->assertRedirect('/admin/login');
+
+        $this->actingAs(\App\Models\User::factory()->create(['email' => 'admin@example.org']));
+        $query = ['preset' => 'custom', 'from' => '2026-12-01', 'until' => '2026-12-31', 'ministry_ids' => [$this->pantry->id]];
+
+        $this->get(route('filament.admin.reports.print', $query))
+            ->assertOk()
+            ->assertSee(['Dec 1, 2026 – Dec 31, 2026', 'Ministries: Pantry', 'Only volunteers with hours'])
+            ->assertSeeInOrder(['Totals', 'Hours by volunteer', 'Doe, Jane', '3.0', 'Smith, John', '1.5',
+                'Hours by volunteer and ministry', 'Doe, Jane', 'Pantry', 'Hours by ministry', 'Pantry', '4.5', 'By day', 'Thu, Dec 10, 2026'])
+            ->assertDontSee('Office')
+            ->assertSee('data-section="volunteer_ministries"', false);
+
+        // Without the ministry filter Jane has two ministries, so she gets a subtotal.
+        unset($query['ministry_ids']);
+        $this->get(route('filament.admin.reports.print', $query + ['with_hours_only' => '0']))
+            ->assertSeeInOrder(['Doe, Jane', 'Office', '0.5', 'Doe, Jane', 'Pantry', '3.0',
+                'Smith, John', 'Pantry', '1.5', 'Total: 2 volunteers', '5.0'])
+            ->assertDontSee('all ministries')
+            ->assertSee('Including volunteers without hours');
+    }
+
+    public function test_reports_print_button_carries_the_filters(): void
+    {
+        $this->actingAs(\App\Models\User::factory()->create(['email' => 'admin@example.org']));
+
+        $page = \Livewire\Livewire::test(\App\Filament\Pages\Reports::class)
+            ->set('filters.preset', 'last_month')
+            ->set('filters.ministry_ids', [$this->office->id])
+            ->set('filters.with_hours_only', false);
+
+        $this->assertSame(['preset' => 'last_month', 'ministry_ids' => [$this->office->id], 'with_hours_only' => '0'], $page->instance()->printQuery());
+        $page->assertActionHasUrl('print', route('filament.admin.reports.print', $page->instance()->printQuery()));
+    }
+
     public function test_area_totals(): void
     {
         $rows = $this->reports->ministryTotals($this->period())->orderBy('name')->get()->keyBy('name');

@@ -108,6 +108,7 @@ class Visit extends Model
     /** Visits that count towards hours: completed, and passed screening. */
     public function scopeCountable(Builder $query): void
     {
-        $query->whereNotNull('checked_out_at')->where('passed_screening', true);
+        // Qualified, so the scope also works on queries joined to other tables.
+        $query->whereNotNull($query->qualifyColumn('checked_out_at'))->where($query->qualifyColumn('passed_screening'), true);
     }
 }

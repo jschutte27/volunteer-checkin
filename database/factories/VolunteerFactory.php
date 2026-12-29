@@ -12,7 +12,7 @@ class VolunteerFactory extends Factory
             'first_name' => fake()->firstName(),
             'last_name' => fake()->lastName(),
             'email' => fake()->unique()->safeEmail(),
-            'cell_phone' => fake()->phoneNumber(),
+            'cell_phone' => fake()->numerify('555-###-####'), // no extensions: the form's phone check rejects them
             'active' => true,
         ];
     }

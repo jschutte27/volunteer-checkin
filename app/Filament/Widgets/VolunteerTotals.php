@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Resources\Volunteers\VolunteerResource;
+use App\Filament\Widgets\Concerns\CollapsibleReport;
 use App\Filament\Widgets\Concerns\UsesReportPeriod;
 use App\Models\Volunteer;
 use App\Services\ReportService;
@@ -14,7 +15,12 @@ use Filament\Widgets\TableWidget;
 
 class VolunteerTotals extends TableWidget
 {
+    use CollapsibleReport;
     use UsesReportPeriod;
+
+    public const HEADING = 'Hours by volunteer';
+
+    protected string $view = 'filament.widgets.report-table';
 
     protected static ?int $sort = 3;
 
@@ -23,7 +29,7 @@ class VolunteerTotals extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Hours by volunteer')
+            ->heading($this->tableHeading())
             ->query(fn () => app(ReportService::class)->volunteerTotals($this->period()))
             ->defaultSort('period_minutes', 'desc')
             ->paginated([10, 25, 50, 100])

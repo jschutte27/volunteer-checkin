@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Resources\Visits\VisitResource;
+use App\Filament\Widgets\Concerns\CollapsibleReport;
 use App\Filament\Widgets\Concerns\UsesReportPeriod;
 use App\Services\ReportService;
 use Carbon\CarbonImmutable;
@@ -14,16 +15,21 @@ use Filament\Widgets\TableWidget;
 
 class DailyTotals extends TableWidget
 {
+    use CollapsibleReport;
     use UsesReportPeriod;
 
-    protected static ?int $sort = 5;
+    public const HEADING = 'By day';
+
+    protected string $view = 'filament.widgets.report-table';
+
+    protected static ?int $sort = 6;
 
     protected int|string|array $columnSpan = 'full';
 
     public function table(Table $table): Table
     {
         return $table
-            ->heading('By day')
+            ->heading($this->tableHeading())
             ->records(fn () => app(ReportService::class)->daily($this->period()))
             ->paginated([10, 25, 50])
             ->columns([
