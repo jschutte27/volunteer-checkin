@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Volunteers fixing their check-ins on `/me` can enter a **number of hours** instead of start and end times (e.g. 2.5 or 2:30). These "hours only" check-ins are stored from midnight that day and shown as "Hours only" instead of times on the Check-ins list, the volunteer's page and `/me`. The visits CSV has an "Hours only" column. A day can't add up to more than 24 hours. Admins can turn the flag off on the check-in's edit page after entering real times.
+
 ## 0.5.1
 
 - Volunteer import also matches existing volunteers by badge code (after `id` and `legacy_id`, before email), so a spreadsheet keyed by badge number updates those volunteers instead of failing as duplicates.

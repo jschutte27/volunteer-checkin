@@ -45,11 +45,12 @@ class SelfEditService
     }
 
     /**
-     * Save a change to $visit, or a new check-in when $visit is null.
+     * Save a change to $visit, or a new check-in when $visit is null. With $hours (e.g. "2.5"
+     * or "2:30") instead of times, it's an "hours only" check-in: from midnight on $date.
      *
-     * @throws ValidationException with messages keyed date / start / end / ministry
+     * @throws ValidationException with messages keyed date / start / end / hours / ministry
      */
-    public function save(Volunteer $volunteer, ?Visit $visit, ?int $ministryId, ?string $date, ?string $start, ?string $end): Visit
+    public function save(Volunteer $volunteer, ?Visit $visit, ?int $ministryId, ?string $date, ?string $start, ?string $end, ?string $hours = null): Visit
     {
         if (! $this->enabled() || ($visit && ! $this->canEdit($volunteer, $visit))) {
             throw ValidationException::withMessages(['date' => 'This check-in can no longer be changed.']);
@@ -59,15 +60,25 @@ class SelfEditService
             throw ValidationException::withMessages(['ministry' => 'Please choose a ministry.']);
         }
 
-        [$in, $out] = $this->times($date, $start, $end);
+        $hoursOnly = $hours !== null;
+        [$in, $out] = $hoursOnly ? $this->hours($date, $hours) : $this->times($date, $start, $end);
 
-        $overlap = Visit::where('volunteer_id', $volunteer->id)
-            ->when($visit, fn ($q) => $q->whereKeyNot($visit->id))
-            ->where('checked_in_at', '<', $out)
-            ->where(fn ($q) => $q->whereNull('checked_out_at')->orWhere('checked_out_at', '>', $in))
-            ->exists();
-        if ($overlap) {
-            throw ValidationException::withMessages(['start' => 'That overlaps another of your check-ins.']);
+        $others = Visit::where('volunteer_id', $volunteer->id)->when($visit, fn ($q) => $q->whereKeyNot($visit->id));
+        if ($hoursOnly) {
+            // No real times to compare: just keep the day's total possible.
+            $dayMinutes = (clone $others)->whereNotNull('checked_out_at')
+                ->whereBetween('checked_in_at', [$in->startOfDay(), $in->endOfDay()])->sum('duration_minutes');
+            if ($dayMinutes + $in->diffInMinutes($out) > 24 * 60) {
+                throw ValidationException::withMessages(['hours' => 'With your other check-ins that day, that\'s more than 24 hours.']);
+            }
+        } else {
+            $overlap = (clone $others)->where('hours_only', false)
+                ->where('checked_in_at', '<', $out)
+                ->where(fn ($q) => $q->whereNull('checked_out_at')->orWhere('checked_out_at', '>', $in))
+                ->exists();
+            if ($overlap) {
+                throw ValidationException::withMessages(['start' => 'That overlaps another of your check-ins.']);
+            }
         }
 
         $visit ??= new Visit([
@@ -80,6 +91,7 @@ class SelfEditService
             'ministry_id' => $ministryId,
             'checked_in_at' => $in,
             'checked_out_at' => $out,
+            'hours_only' => $hoursOnly,
             'volunteer_edited_at' => now(),
         ])->save();
 
@@ -89,6 +101,39 @@ class SelfEditService
             ->update(['last_checked_in_at' => $in, 'last_ministry_id' => $ministryId]);
 
         return $visit;
+    }
+
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} midnight on $date, plus the hours */
+    private function hours(?string $date, string $hours): array
+    {
+        $day = $date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+            ? rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $date), null, false)
+            : null;
+        if (! $day) {
+            throw ValidationException::withMessages(['date' => 'Please enter the date.']);
+        }
+        if ($day->lt($this->earliest())) {
+            throw ValidationException::withMessages(['date' => 'Only the last '.$this->settings->selfEditDays().' days can be changed.']);
+        }
+        if ($day->isAfter(CarbonImmutable::today())) {
+            throw ValidationException::withMessages(['date' => 'The date can\'t be in the future.']);
+        }
+
+        $hours = trim($hours);
+        $minutes = match (true) {
+            (bool) preg_match('/^(\d{1,2}):([0-5]\d)$/', $hours, $m) => (int) $m[1] * 60 + (int) $m[2],
+            is_numeric($hours) => (int) round((float) $hours * 60),
+            default => null,
+        };
+        if ($minutes === null || $minutes < 1) {
+            throw ValidationException::withMessages(['hours' => 'Please enter the number of hours, e.g. 2.5.']);
+        }
+        if ($minutes > $this->settings->autoCheckoutMinutes()) {
+            throw ValidationException::withMessages(['hours' => 'That\'s longer than one visit can be ('
+                .number_format($this->settings->autoCheckoutMinutes() / 60, 1).' hours).']);
+        }
+
+        return [$day, $day->addMinutes($minutes)];
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

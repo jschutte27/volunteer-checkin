@@ -59,8 +59,12 @@
                                 <td>{{ $v->checked_in_at->timezone($tz)->format('D, M j') }}</td>
                                 <td>{{ $v->ministry?->name ?? '–' }}</td>
                                 <td>
+                                    @if ($v->hours_only)
+                                        <span class="tag">hours only</span>
+                                    @else
                                     {{ $v->checked_in_at->timezone($tz)->format('g:i A') }} –
                                     {{ $v->checked_out_at ? $v->checked_out_at->timezone($tz)->format('g:i A') : 'now' }}
+                                    @endif
                                     @if ($v->checkout_method === \App\Models\Visit::CHECKOUT_AUTO)<span class="tag">auto check-out</span>@endif
                                     @if (! $v->passed_screening)<span class="tag">not checked in</span>@endif
                                 </td>
@@ -107,6 +111,17 @@
                                min="{{ app(\App\Services\SelfEditService::class)->earliest()->format('Y-m-d') }}">
                         @error('date')<span class="error">{{ $message }}</span>@enderror
                     </label>
+                    <fieldset class="edit-mode">
+                        <legend>How do you want to enter it?</legend>
+                        <label><input type="radio" wire:model.live="editMode" value="times"> Start and end times</label>
+                        <label><input type="radio" wire:model.live="editMode" value="hours"> Number of hours</label>
+                    </fieldset>
+                    @if ($editMode === 'hours')
+                        <label>Hours
+                            <input type="text" inputmode="decimal" class="search-input search-small" wire:model="editHours" placeholder="e.g. 2.5" autocomplete="off">
+                            @error('hours')<span class="error">{{ $message }}</span>@enderror
+                        </label>
+                    @else
                     <div class="edit-times">
                         <label>Arrived
                             <input type="time" class="search-input search-small" wire:model="editStart">
@@ -117,6 +132,7 @@
                             @error('end')<span class="error">{{ $message }}</span>@enderror
                         </label>
                     </div>
+                    @endif
                     <div class="actions">
                         <button type="submit" class="btn btn-primary">Save</button>
                         <button type="button" class="btn btn-secondary" wire:click="cancelEdit">Cancel</button>

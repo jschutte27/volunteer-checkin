@@ -131,3 +131,7 @@ table.recent .n { text-align: right; white-space: nowrap; }
 .edit-form .search-small { margin-top: 6px; width: 100%; }
 .edit-form .error { display: block; font-weight: 400; }
 .edit-times { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.edit-mode { border: 0; padding: 0; margin: 16px 0 0; }
+.edit-mode legend { font-weight: 600; padding: 0; }
+.edit-mode label { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; margin: 8px 24px 0 0; }
+.edit-mode input { width: 22px; height: 22px; }

@@ -39,8 +39,11 @@ class VisitsTable
                     ->searchable(['first_name', 'last_name'])
                     ->sortable(),
                 TextColumn::make('ministry.name')->label('Ministry')->sortable()->placeholder('-'),
-                TextColumn::make('checked_in_at')->dateTime('M j, g:i A')->sortable(),
-                TextColumn::make('checked_out_at')->dateTime('M j, g:i A')->sortable()->placeholder('Here now'),
+                // "Hours only" check-ins have no real times: show the day, and say so.
+                TextColumn::make('checked_in_at')->dateTime('M j, g:i A')->sortable()
+                    ->formatStateUsing(fn (Visit $record) => $record->checked_in_at->format($record->hours_only ? 'M j' : 'M j, g:i A')),
+                TextColumn::make('checked_out_at')->dateTime('M j, g:i A')->sortable()->placeholder('Here now')
+                    ->formatStateUsing(fn (Visit $record) => $record->hours_only ? 'Hours only' : $record->checked_out_at?->format('M j, g:i A')),
                 TextColumn::make('duration')
                     ->state(function (Visit $record) {
                         $minutes = $record->checked_in_at->diffInMinutes($record->checked_out_at ?? now());

@@ -103,6 +103,78 @@ class SelfEditTest extends TestCase
         $this->assertTrue($this->jane->fresh()->last_checked_in_at->eq('2026-12-13 13:00'));
     }
 
+    public function test_a_check_in_can_be_entered_as_hours(): void
+    {
+        $this->visit('2026-12-13 09:00', 120); // a real 2-hour visit that morning
+
+        Livewire::test(VolunteerScreen::class)
+            ->call('addVisit')
+            ->assertSee(['Start and end times', 'Number of hours'])
+            ->set('editMode', 'hours')
+            ->assertSee('e.g. 2.5')
+            ->set('editDate', '2026-12-13')
+            ->set('editHours', '2.5')
+            ->call('saveVisit')
+            ->assertHasNoErrors()
+            ->assertSee(['Check-in added.', 'hours only', '2.5']);
+
+        // Stored from midnight that day, for that long; it doesn't clash with the 9:00 visit.
+        $visit = Visit::where('hours_only', true)->sole();
+        $this->assertTrue($visit->checked_in_at->eq('2026-12-13 00:00'));
+        $this->assertSame(150, $visit->duration_minutes);
+
+        // Editing it opens in hours mode; "2:15" works too.
+        Livewire::test(VolunteerScreen::class)
+            ->call('editVisit', $visit->id)
+            ->assertSet('editMode', 'hours')
+            ->assertSet('editHours', '2.5')
+            ->set('editHours', '2:15')
+            ->call('saveVisit')->assertHasNoErrors();
+        $this->assertSame(135, $visit->fresh()->duration_minutes);
+
+        // Switching it to real times clears the flag.
+        Livewire::test(VolunteerScreen::class)
+            ->call('editVisit', $visit->id)
+            ->set(['editMode' => 'times', 'editStart' => '13:00', 'editEnd' => '14:00'])
+            ->call('saveVisit')->assertHasNoErrors();
+        $this->assertFalse($visit->fresh()->hours_only);
+        $this->assertSame(60, $visit->fresh()->duration_minutes);
+    }
+
+    public function test_hours_are_checked(): void
+    {
+        $this->visit('2026-12-14 00:30', 600); // 10 hours already that day
+        $form = fn (array $f) => Livewire::test(VolunteerScreen::class)->call('addVisit')
+            ->set(['editMode' => 'hours', 'editDate' => '2026-12-14', 'editHours' => '2', ...$f])->call('saveVisit');
+
+        $form(['editHours' => ''])->assertHasErrors('hours');
+        $form(['editHours' => 'lots'])->assertHasErrors('hours');
+        $form(['editHours' => '0'])->assertHasErrors('hours');
+        $form(['editHours' => '11'])->assertHasErrors('hours');          // longer than one visit can be (620 min)
+        $form(['editDate' => '2026-12-16'])->assertHasErrors('date');    // future
+        $form(['editDate' => '2026-12-01'])->assertHasErrors('date');    // too long ago
+        $form(['editHours' => '10'])->assertNotSet('step', 'edit');      // 20 hours that day: fine
+        $form(['editHours' => '5'])->assertHasErrors('hours');           // now 25: too many
+        $this->assertSame(2, Visit::count());
+
+        // Today works even early in the day (midnight + hours can still be ahead of now).
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 06:00'));
+        $form(['editDate' => '2026-12-15', 'editHours' => '8'])->assertHasNoErrors();
+    }
+
+    public function test_hours_only_check_ins_show_as_such_for_admins(): void
+    {
+        $visit = $this->visit('2026-12-14 00:00', 150, ['hours_only' => true]);
+        $this->actingAs(\App\Models\User::factory()->create(['email' => 'admin@example.org']));
+
+        Livewire::test(\App\Filament\Resources\Visits\Pages\ListVisits::class)
+            ->set('activeTab', 'all')
+            ->assertSee('Hours only')
+            ->assertDontSee('Dec 14, 12:00 AM');
+        $this->get(\App\Filament\Resources\Visits\VisitResource::getUrl('view', ['record' => $visit]))
+            ->assertSee('Hours only: 2.50 hours, no times given');
+    }
+
     public function test_times_are_checked(): void
     {
         $this->visit('2026-12-14 09:00', 120); // 9:00-11:00
