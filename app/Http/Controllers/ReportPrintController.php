@@ -45,6 +45,12 @@ class ReportPrintController
         ]);
     }
 
+    /** "Last, First"; just the last name when there's no first name (e.g. "Deleted volunteer"). */
+    public static function name(object $row): string
+    {
+        return filled($row->first_name) ? "{$row->last_name}, {$row->first_name}" : (string) $row->last_name;
+    }
+
     /** Hours with one decimal, as on screen. */
     public static function hours(?int $minutes): string
     {

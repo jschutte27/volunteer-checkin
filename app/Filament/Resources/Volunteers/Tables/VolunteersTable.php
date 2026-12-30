@@ -2,9 +2,16 @@
 
 namespace App\Filament\Resources\Volunteers\Tables;
 
+use App\Models\Ministry;
+use App\Models\Visit;
 use App\Models\Volunteer;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Actions\EditAction;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
@@ -77,6 +84,51 @@ class VolunteersTable
                     ->action(fn (Collection $records) => $records->filter->isPendingApproval()
                         ->each(fn (Volunteer $v) => $v->approve(auth()->user())))
                     ->deselectRecordsAfterCompletion(),
+                BulkActionGroup::make([
+                    self::setField('setRemoteLogin', 'Set remote sign-in', Heroicon::OutlinedDevicePhoneMobile,
+                        Toggle::make('remote_login')->label('Allow remote sign-in')->default(true)
+                            ->helperText('Off also signs them out of their own devices. The kiosk works either way.')),
+                    self::setField('setDefaultMinistry', 'Set default ministry', Heroicon::OutlinedRectangleStack,
+                        Select::make('default_ministry_id')->label('Default ministry')
+                            ->options(fn () => Ministry::active()->ordered()->pluck('name', 'id'))
+                            ->searchable()
+                            ->placeholder('None (clear it)')),
+                    self::setField('setActive', 'Set active', Heroicon::OutlinedCheckCircle,
+                        Toggle::make('active')->default(true)
+                            ->helperText('Inactive volunteers can\'t check in and are hidden from the list by default. Their hours stay in reports.')),
+                    DeleteBulkAction::make()
+                        // One at a time, so each volunteer's check-ins move to "Deleted volunteer" first.
+                        ->fetchSelectedRecords()
+                        ->modalDescription(function (Collection $records): string {
+                            $records = $records->reject->placeholder;
+                            $visits = Visit::whereIn('volunteer_id', $records->modelKeys());
+                            $count = (clone $visits)->count();
+                            $hours = number_format((int) (clone $visits)->sum('duration_minutes') / 60, 1);
+
+                            return $count === 0
+                                ? 'They have no check-ins.'
+                                : "Their {$count} check-ins ({$hours} hours) are kept under \"".Volunteer::DELETED_NAME.'", so the hours stay in reports, but no longer show who served.';
+                        }),
+                ])->label('Bulk edit')->button(),
             ]);
+    }
+
+    /** A bulk action that sets one field on every selected volunteer. */
+    private static function setField(string $name, string $label, Heroicon $icon, Toggle|Select $field): BulkAction
+    {
+        return BulkAction::make($name)
+            ->label($label)
+            ->icon($icon)
+            ->modalHeading(fn (Collection $records) => "{$label} for {$records->count()} volunteers")
+            ->modalSubmitActionLabel('Save')
+            ->schema([$field])
+            ->action(function (Collection $records, array $data) use ($field): void {
+                $records = $records->reject->placeholder; // "Deleted volunteer" stays as it is
+                $key = $field->getName();
+                // A plain update: changes only this field (no badge numbering or other save hooks).
+                $count = Volunteer::whereKey($records->modelKeys())->update([$key => $data[$key] ?? null]);
+                Notification::make()->title("Updated {$count} volunteers")->success()->send();
+            })
+            ->deselectRecordsAfterCompletion();
     }
 }

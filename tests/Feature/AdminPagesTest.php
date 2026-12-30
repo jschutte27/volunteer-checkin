@@ -9,6 +9,7 @@ use App\Filament\Resources\Kiosks\Pages\ListKiosks;
 use App\Filament\Resources\Visits\Pages\ListVisits;
 use App\Filament\Resources\Volunteers\Pages\CreateVolunteer;
 use App\Filament\Resources\Volunteers\Pages\EditVolunteer;
+use App\Filament\Resources\Volunteers\Pages\ListVolunteers;
 use App\Filament\Resources\Volunteers\Pages\ViewVolunteer;
 use App\Filament\Resources\Visits\Tables\VisitsTable;
 use App\Filament\Widgets\MinistryTotals;
@@ -382,6 +383,71 @@ class AdminPagesTest extends TestCase
         Livewire::test(CheckInSettingsPage::class)->set('data.auto_badge_numbers', false)->call('save');
         $this->assertNull(Volunteer::factory()->create(['badge_code' => null])->badge_code);
         Livewire::test(CreateVolunteer::class)->assertDontSee('Leave blank to give them the next badge number.');
+    }
+
+    public function test_bulk_edit_volunteers(): void
+    {
+        $pantry = Ministry::first();
+        [$a, $b] = Volunteer::factory()->count(2)->create();
+        $untouched = Volunteer::factory()->create();
+        Volunteer::query()->update(['badge_code' => null]);
+
+        $list = fn () => Livewire::test(ListVolunteers::class);
+
+        $list()->callTableBulkAction('setRemoteLogin', [$a, $b], ['remote_login' => true])->assertNotified('Updated 2 volunteers');
+        $list()->callTableBulkAction('setDefaultMinistry', [$a, $b], ['default_ministry_id' => $pantry->id]);
+        $list()->callTableBulkAction('setActive', [$a, $b], ['active' => false]);
+
+        foreach ([$a->fresh(), $b->fresh()] as $v) {
+            $this->assertSame([true, $pantry->id, false], [$v->remote_login, $v->default_ministry_id, $v->active]);
+            $this->assertNull($v->badge_code); // a bulk edit changes only that field
+        }
+        $this->assertSame([false, null, true], [$untouched->fresh()->remote_login, $untouched->fresh()->default_ministry_id, $untouched->fresh()->active]);
+
+        // Clearing the default ministry (inactive volunteers are hidden by default, so show all).
+        $list()->set('tableFilters.active.value', null)
+            ->callTableBulkAction('setDefaultMinistry', [$a], ['default_ministry_id' => null]);
+        $this->assertNull($a->fresh()->default_ministry_id);
+    }
+
+    public function test_deleted_volunteers_check_ins_move_to_deleted_volunteer(): void
+    {
+        $withVisits = Volunteer::first(); // setUp gave them 2 check-ins, 2 hours
+        $none = Volunteer::factory()->create();
+
+        Livewire::test(ListVolunteers::class)
+            ->mountTableBulkAction('delete', [$withVisits, $none])
+            ->assertMountedActionModalSee('Their 2 check-ins (2.0 hours) are kept under')
+            ->callMountedTableAction();
+
+        $placeholder = Volunteer::where('placeholder', true)->sole();
+        $this->assertSame('Deleted volunteer', $placeholder->full_name);
+        $this->assertSame([$placeholder->id], Volunteer::pluck('id')->all());
+        $this->assertSame(2, Visit::where('volunteer_id', $placeholder->id)->count());
+        $this->assertNull($placeholder->badge_code);
+
+        // A second deletion reuses it; the edit page's delete works the same way.
+        $next = Volunteer::factory()->create();
+        Visit::create(['volunteer_id' => $next->id, 'ministry_id' => Ministry::first()->id,
+            'checked_in_at' => now()->subHours(2), 'checked_out_at' => now()->subHour()]);
+        Livewire::test(EditVolunteer::class, ['record' => $next->getRouteKey()])
+            ->assertActionVisible('delete')
+            ->callAction('delete');
+        $this->assertSame(1, Volunteer::where('placeholder', true)->count());
+        $this->assertSame(3, Visit::where('volunteer_id', $placeholder->id)->count());
+
+        // It can't be deleted, bulk-edited or used to check in, and reports still count the hours.
+        Livewire::test(EditVolunteer::class, ['record' => $placeholder->getRouteKey()])->assertActionHidden('delete');
+        $this->assertFalse($placeholder->delete());
+        Livewire::test(ListVolunteers::class)->set('tableFilters.active.value', null)
+            ->callTableBulkAction('setActive', [$placeholder], ['active' => true])
+            ->callTableBulkAction('delete', [$placeholder]);
+        $this->assertFalse($placeholder->fresh()->active);
+        $this->assertFalse(Volunteer::active()->whereKey($placeholder->id)->exists());
+        $this->assertEquals(3, Volunteer::whereKey($placeholder->id)->sole()->visits()->countable()->sum('duration_minutes') / 60);
+
+        $this->get(route('filament.admin.reports.print', ['preset' => 'last_7']))
+            ->assertSee('<td>Deleted volunteer</td>', false);
     }
 
     public function test_kiosk_row_action_says_edit(): void

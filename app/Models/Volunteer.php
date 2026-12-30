@@ -32,9 +32,17 @@ class Volunteer extends Model
             }
         });
 
+        // Deleting someone keeps their check-ins (and hours) under "Deleted volunteer".
+        static::deleting(function (Volunteer $volunteer) {
+            if ($volunteer->placeholder) {
+                return false;
+            }
+            Visit::where('volunteer_id', $volunteer->id)->update(['volunteer_id' => self::deletedPlaceholder()->id]);
+        });
+
         // New or edited without a badge code: hand out the next number, if that's switched on.
         static::saving(function (Volunteer $volunteer) {
-            if (blank($volunteer->badge_code) && app(CheckInSettings::class)->autoBadgeNumbers()) {
+            if (blank($volunteer->badge_code) && ! $volunteer->placeholder && app(CheckInSettings::class)->autoBadgeNumbers()) {
                 $volunteer->badge_code = (string) self::nextBadgeNumber();
             }
         });
@@ -45,6 +53,7 @@ class Volunteer extends Model
         return [
             'active' => 'boolean',
             'remote_login' => 'boolean',
+            'placeholder' => 'boolean',
             'last_checked_in_at' => 'datetime',
             'signed_up_at' => 'datetime',
             'approved_at' => 'datetime',
@@ -127,7 +136,25 @@ class Volunteer extends Model
 
     public function scopeActive(Builder $query): void
     {
-        $query->where('active', true);
+        // The "Deleted volunteer" placeholder can never check in, even if marked active.
+        $query->where('active', true)->where('placeholder', false);
+    }
+
+    public const DELETED_NAME = 'Deleted volunteer';
+
+    /** The record that holds deleted volunteers' check-ins; created the first time it's needed. */
+    public static function deletedPlaceholder(): self
+    {
+        return self::where('placeholder', true)->first()
+            ?? tap((new self)->forceFill([
+                'first_name' => '',
+                'last_name' => self::DELETED_NAME,
+                'active' => false,
+                'placeholder' => true,
+                'remote_login' => false,
+                'approved_at' => now(),
+                'comment' => 'Holds the check-ins of deleted volunteers, so their hours stay in reports. It can\'t be deleted or check in.',
+            ]))->save();
     }
 
     /**
