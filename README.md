@@ -70,10 +70,10 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 - Database: SQLite in `/data` by default (included in HA backups), or the official MariaDB app, or an external server.
 - Image: `ghcr.io/jschutte27/volunteer-checkin-ha:<version>` for amd64 (64-bit Intel/AMD) only. Built by CI from the `ha` target in `docker/Dockerfile`.
 - **Releasing** (Home Assistant only installs released versions):
-  1. Bump `version` in `homeassistant-app/config.yaml` and add a CHANGELOG entry, then push to `main`.
+  1. Bump `version` in `homeassistant-app/config.yaml` and add a CHANGELOG entry, then merge the pull request into `main` (pull requests run the tests).
   2. Create a GitHub release with the matching tag, e.g. `gh release create v0.2.0 --generate-notes`.
-  3. CI publishes `volunteer-checkin-ha:0.2.0` (and production `volunteer-checkin:0.2.0`) in a few minutes. The build fails if the tag and `config.yaml` disagree.
-- Pushes to `main` without a release only update the production image's `:latest` and `:sha-…` tags.
+  3. CI publishes `volunteer-checkin-ha:0.2.0` and production `volunteer-checkin:0.2.0`, `:0.2` and `:latest` in a few minutes. The build fails if the tag and `config.yaml` disagree.
+- Merging to `main` doesn't build images; only releases do, so `:latest` is always the newest release. To build the current `main` without releasing, use **Actions → Docker image → Run workflow** (publishes `:main`).
 
 ## Settings
 
