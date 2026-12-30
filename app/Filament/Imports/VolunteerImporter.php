@@ -13,7 +13,7 @@ use Filament\Actions\Imports\Models\Import;
  * cell_phone, home_phone, emergency_contact_name, emergency_contact_phone,
  * badge_code, comment, active, remote_login, default_ministry (name), legacy_id, id.
  *
- * Matches an existing volunteer by id, then legacy_id, then email, so the same
+ * Matches an existing volunteer by id, then legacy_id, then badge_code, then email, so the same
  * file can be imported again, or used to add emails to existing volunteers.
  * Blank cells never clear existing values. New volunteers count as approved.
  * The Volunteers list's Export CSV writes this same format, for edit-and-reimport.
@@ -75,6 +75,12 @@ class VolunteerImporter extends Importer
         }
 
         if (filled($data['legacy_id'] ?? null) && ($volunteer = Volunteer::where('legacy_id', $data['legacy_id'])->first())) {
+            return $volunteer;
+        }
+
+        // Badge codes are unique, so a spreadsheet keyed by badge number updates the right people.
+        if (filled($data['badge_code'] ?? null)
+            && ($volunteer = Volunteer::where('badge_code', trim((string) $data['badge_code']))->first())) {
             return $volunteer;
         }
 
