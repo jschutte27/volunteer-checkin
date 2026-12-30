@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Filament\Tables\Table;
 use App\Support\Branding;
 use App\Support\CheckInSettings;
 use App\Support\MailSettings;
@@ -38,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Every admin table offers up to 100 rows per page (the choice is remembered per admin).
+        Table::configureUsing(fn (Table $table) => $table->paginated([10, 25, 50, 100]));
+
         // TLS ends at the ingress/tunnel, so build https links (OAuth redirect,
         // kiosk QR code) whenever the public URL is https.
         if (str_starts_with((string) config('app.url'), 'https://')) {

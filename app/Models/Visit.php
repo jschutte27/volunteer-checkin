@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'volunteer_id', 'ministry_id', 'kiosk_id', 'check_in_method', 'checked_in_at', 'checked_out_at', 'duration_minutes',
-    'checkout_method', 'passed_screening', 'comment', 'legacy_id',
+    'checkout_method', 'passed_screening', 'comment', 'legacy_id', 'volunteer_edited_at',
 ])]
 class Visit extends Model
 {
@@ -22,6 +22,9 @@ class Visit extends Model
     public const CHECKIN_ADMIN = 'admin';
 
     public const CHECKIN_IMPORT = 'import';
+
+    /** Added afterwards by the volunteer on /me ("I forgot to check in"). */
+    public const CHECKIN_SELF_ADDED = 'self_added';
 
     public const CHECKOUT_KIOSK = 'kiosk';
     public const CHECKOUT_SELF = 'self';
@@ -39,6 +42,7 @@ class Visit extends Model
             self::CHECKIN_SELF => 'Self',
             self::CHECKIN_ADMIN => 'Admin',
             self::CHECKIN_IMPORT => 'Imported',
+            self::CHECKIN_SELF_ADDED => 'Added by volunteer',
         ];
     }
 
@@ -70,6 +74,7 @@ class Visit extends Model
         return [
             'checked_in_at' => 'datetime',
             'checked_out_at' => 'datetime',
+            'volunteer_edited_at' => 'datetime',
             'passed_screening' => 'boolean',
             'duration_minutes' => 'integer',
         ];

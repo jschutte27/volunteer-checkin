@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Admins\Pages;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Resources\Admins\AdminResource;
 use App\Models\User;
 use Filament\Actions\CreateAction;
@@ -9,6 +10,8 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListAdmins extends ListRecords
 {
+    use RemembersRowsPerPage;
+
     protected static string $resource = AdminResource::class;
 
     public function mount(): void

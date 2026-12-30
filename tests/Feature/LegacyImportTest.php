@@ -112,6 +112,43 @@ class LegacyImportTest extends TestCase
         $this->assertNull(Volunteer::where('legacy_id', 101)->value('default_ministry_id'));
     }
 
+    public function test_volunteer_export_follows_the_list_and_reimports(): void
+    {
+        $this->importMinistries();
+        $pantry = Ministry::where('name', 'Food Pantry')->sole();
+        $ada = Volunteer::factory()->create(['first_name' => 'Ada', 'last_name' => 'Lovelace', 'cell_phone' => '+1 555 0100',
+            'default_ministry_id' => $pantry->id, 'badge_code' => '6001', 'comment' => '=HYPERLINK("x")']);
+        $bob = Volunteer::factory()->create(['first_name' => 'Bob', 'last_name' => 'Babbage']);
+        Volunteer::factory()->inactive()->create(['last_name' => 'Gone']);
+        Volunteer::deletedPlaceholder();
+
+        // Exports what the list shows: here, a search for Ada (inactive and the placeholder are left out anyway).
+        $list = Livewire::test(ListVolunteers::class)->searchTable('Lovelace');
+        $list->callAction('export')->assertFileDownloaded();
+        ob_start();
+        app(\App\Services\VolunteerExport::class)->download($list->instance()->getFilteredSortedTableQuery(), 'v.csv')->sendContent();
+        $csv = ltrim(ob_get_clean(), "\xEF\xBB\xBF");
+        $rows = array_map(fn ($line) => str_getcsv($line, escape: ''), array_filter(explode("\n", $csv)));
+
+        $this->assertSame(array_keys(\App\Services\VolunteerExport::columns()), $rows[0]);
+        $this->assertCount(2, $rows); // header + Ada
+        $row = array_combine($rows[0], $rows[1]);
+        $this->assertSame([(string) $ada->id, "'+1 555 0100", 'Food Pantry', '1', '0', '6001', "'=HYPERLINK(\"x\")"],
+            [$row['id'], $row['cell_phone'], $row['default_ministry'], $row['active'], $row['remote_login'], $row['badge_code'], $row['comment']]);
+
+        // Edit in a spreadsheet and import: updates Ada (by id), and the formula guard comes off again.
+        $row['last_name'] = 'King';
+        $row['remote_login'] = '1';
+        $row['default_ministry'] = 'Computers';
+        VolunteerImporter::test(array_combine(array_keys($row), array_keys($row)))->import($row)->assertImported();
+
+        $ada->refresh();
+        $this->assertSame(['King', '+1 555 0100', '=HYPERLINK("x")', true, 'Computers'],
+            [$ada->last_name, $ada->cell_phone, $ada->comment, $ada->remote_login, $ada->defaultMinistry->name]);
+        $this->assertSame(4, Volunteer::count()); // no duplicate
+        $this->assertSame('Babbage', $bob->fresh()->last_name);
+    }
+
     public function test_new_volunteer_needs_a_name(): void
     {
         $import = $this->importVolunteer(['legacy_id' => 102, 'first_name' => '']);

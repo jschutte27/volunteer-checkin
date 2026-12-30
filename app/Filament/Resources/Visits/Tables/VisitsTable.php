@@ -13,6 +13,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Filters\Indicator;
@@ -52,9 +53,20 @@ class VisitsTable
                     ->formatStateUsing(fn (?string $state) => Visit::checkoutMethods()[$state] ?? $state),
                 IconColumn::make('passed_screening')->label('Screening')->boolean()->toggleable(),
                 TextColumn::make('kiosk.name')->label('Kiosk')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('volunteer_edited_at')->label('Changed by volunteer')->since()
+                    ->dateTimeTooltip('M j, Y g:i A')->placeholder('')->sortable()->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('check_in_method')->label('Checked in via')->options(Visit::checkInMethods()),
+                TernaryFilter::make('volunteer_edited')
+                    ->label('Changed by the volunteer')
+                    ->placeholder('All')
+                    ->trueLabel('Changed or added by the volunteer')
+                    ->falseLabel('Not changed')
+                    ->queries(
+                        true: fn (Builder $query) => $query->whereNotNull('volunteer_edited_at'),
+                        false: fn (Builder $query) => $query->whereNull('volunteer_edited_at'),
+                    ),
                 SelectFilter::make('checkout_method')
                     ->label('Out by')
                     ->multiple()

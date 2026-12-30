@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Visits\Pages;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Resources\Visits\VisitResource;
 use App\Services\CheckInService;
 use Filament\Actions\Action;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListVisits extends ListRecords
 {
+    use RemembersRowsPerPage;
+
     protected static string $resource = VisitResource::class;
 
     public function getTabs(): array

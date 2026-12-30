@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Resources\Volunteers\VolunteerResource;
 use App\Filament\Widgets\Concerns\CollapsibleReport;
 use App\Filament\Widgets\Concerns\UsesReportPeriod;
@@ -15,6 +16,7 @@ use Filament\Widgets\TableWidget;
 
 class VolunteerTotals extends TableWidget
 {
+    use RemembersRowsPerPage;
     use CollapsibleReport;
     use UsesReportPeriod;
 

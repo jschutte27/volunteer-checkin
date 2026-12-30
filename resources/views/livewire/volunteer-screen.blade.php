@@ -23,11 +23,112 @@
                 </ul>
                 @break
 
+            {{-- ===== Home: status, check in / out, recent check-ins ===== --}}
+            @case('home')
+                @php($visit = $this->volunteer?->openVisit)
+                @php($tz = config('app.timezone'))
+                <h1>Hi {{ $this->volunteer?->first_name }}!</h1>
+                @if ($notice)
+                    <p class="notice" role="status">{{ $notice }}</p>
+                @endif
+
+                @if ($visit)
+                    <p class="lead">
+                        You're checked in{{ $visit->ministry ? ' to '.$visit->ministry->name : '' }}
+                        since <strong>{{ $visit->checked_in_at->timezone($tz)->format('g:i A') }}</strong>{{ $visit->checked_in_at->isToday() ? '' : ' on '.$visit->checked_in_at->timezone($tz)->format('M j') }}.
+                    </p>
+                    <div class="actions">
+                        <button type="button" class="btn btn-primary btn-lg" wire:click="checkOut">Check out</button>
+                    </div>
+                @else
+                    <p class="lead">You're not checked in.</p>
+                    <div class="actions">
+                        <button type="button" class="btn btn-primary btn-lg" wire:click="startCheckIn">Check in</button>
+                    </div>
+                @endif
+
+                <h2 class="section-title">Your recent check-ins</h2>
+                @if ($this->recentVisits->isEmpty())
+                    <p class="hint">None yet.</p>
+                @else
+                    <table class="recent">
+                        <thead><tr><th>Date</th><th>Ministry</th><th>Time</th><th class="n">Hours</th>@if ($this->selfEditEnabled)<th></th>@endif</tr></thead>
+                        <tbody>
+                        @foreach ($this->recentVisits as $v)
+                            <tr wire:key="rv-{{ $v->id }}">
+                                <td>{{ $v->checked_in_at->timezone($tz)->format('D, M j') }}</td>
+                                <td>{{ $v->ministry?->name ?? '–' }}</td>
+                                <td>
+                                    {{ $v->checked_in_at->timezone($tz)->format('g:i A') }} –
+                                    {{ $v->checked_out_at ? $v->checked_out_at->timezone($tz)->format('g:i A') : 'now' }}
+                                    @if ($v->checkout_method === \App\Models\Visit::CHECKOUT_AUTO)<span class="tag">auto check-out</span>@endif
+                                    @if (! $v->passed_screening)<span class="tag">not checked in</span>@endif
+                                </td>
+                                <td class="n">{{ $v->checked_out_at && $v->passed_screening ? number_format(($v->duration_minutes ?? 0) / 60, 1) : '' }}</td>
+                                @if ($this->selfEditEnabled)
+                                    <td class="n">
+                                        @if (in_array($v->id, $this->editableIds, true))
+                                            <button type="button" class="btn btn-link" wire:click="editVisit({{ $v->id }})">Change</button>
+                                        @endif
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                @endif
+
+                <div class="actions">
+                    @if ($this->selfEditEnabled)
+                        <button type="button" class="btn btn-secondary" wire:click="addVisit">Add a check-in I forgot</button>
+                    @endif
+                    @if ($this->people->count() > 1)
+                        <button type="button" class="btn btn-secondary" wire:click="switchPerson">Not {{ $this->volunteer?->first_name }}?</button>
+                    @endif
+                </div>
+                @break
+
+            {{-- ===== Change or add a check-in (self-edit setting) ===== --}}
+            @case('edit')
+                <h1>{{ $editVisitId ? 'Change a check-in' : 'Add a check-in' }}</h1>
+                <p class="hint">Check-ins from the last {{ app(\App\Support\CheckInSettings::class)->selfEditDays() }} days can be changed.</p>
+                <form wire:submit="saveVisit" class="edit-form">
+                    <label>Ministry
+                        <select class="search-input search-small" wire:model="editMinistryId">
+                            <option value="">Choose…</option>
+                            @foreach ($this->ministryOptions as $id => $name)
+                                <option value="{{ $id }}">{{ $name }}</option>
+                            @endforeach
+                        </select>
+                        @error('ministry')<span class="error">{{ $message }}</span>@enderror
+                    </label>
+                    <label>Date
+                        <input type="date" class="search-input search-small" wire:model="editDate" max="{{ now()->format('Y-m-d') }}"
+                               min="{{ app(\App\Services\SelfEditService::class)->earliest()->format('Y-m-d') }}">
+                        @error('date')<span class="error">{{ $message }}</span>@enderror
+                    </label>
+                    <div class="edit-times">
+                        <label>Arrived
+                            <input type="time" class="search-input search-small" wire:model="editStart">
+                            @error('start')<span class="error">{{ $message }}</span>@enderror
+                        </label>
+                        <label>Left
+                            <input type="time" class="search-input search-small" wire:model="editEnd">
+                            @error('end')<span class="error">{{ $message }}</span>@enderror
+                        </label>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <button type="button" class="btn btn-secondary" wire:click="cancelEdit">Cancel</button>
+                    </div>
+                </form>
+                @break
+
             @default
                 @include('livewire.partials.check-in-steps', ['selfService' => true])
         @endswitch
 
-        @if ($this->hoursThisYear !== null && $step !== 'done')
+        @if ($this->hoursThisYear !== null && ! in_array($step, ['done', 'edit'], true))
             <p class="hint self-service-stats">Your hours this year: <strong>{{ $this->hoursThisYear }}</strong></p>
         @endif
     </main>

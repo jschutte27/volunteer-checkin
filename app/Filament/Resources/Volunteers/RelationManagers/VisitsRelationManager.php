@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Volunteers\RelationManagers;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Resources\Visits\VisitResource;
 use App\Models\Visit;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -12,6 +13,8 @@ use Filament\Tables\Table;
 /** A volunteer's full check-in history. */
 class VisitsRelationManager extends RelationManager
 {
+    use RemembersRowsPerPage;
+
     protected static string $relationship = 'visits';
 
     protected static ?string $title = 'Check-in history';

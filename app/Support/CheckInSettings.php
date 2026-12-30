@@ -18,6 +18,7 @@ class CheckInSettings
         'kiosk_pairing_ttl_minutes' => ['checkin.kiosk.pairing_ttl_minutes', 'Pairing QR code valid for', 'How long a kiosk pairing QR code can be approved.', 2, 60, 'minutes'],
         'kiosk_idle_reset_seconds' => ['checkin.kiosk.idle_reset_seconds', 'Kiosk returns to start after', 'Idle time before the kiosk clears the screen for the next person.', 15, 600, 'seconds'],
         'kiosk_done_seconds' => ['checkin.kiosk.done_seconds', 'Result screen shows for', 'How long the kiosk shows "Welcome" or "Checked out" before returning to the start screen. Done (or Enter) returns sooner. Allow time for a long message to be read out.', 2, 120, 'seconds'],
+        'self_edit_days' => ['checkin.self_edit.days', 'Volunteers can fix check-ins from the last', 'How far back volunteers can change or add their own check-ins.', 1, 90, 'days', 'self'],
         'badge_number_start' => ['checkin.badges.start', 'Badge numbers start at', 'The first number handed out. Later volunteers get one more than the highest numeric badge code at or above it.', 1, 999999999, '', 'badges'],
         'kiosk_audio_volume' => ['checkin.kiosk.audio.volume_percent', 'Volume', 'Volume of the tones and the spoken message.', 0, 100, '%', 'audio'],
         'kiosk_speech_rate' => ['checkin.kiosk.audio.speech_rate_percent', 'Speaking speed', '100% is normal speed.', 50, 200, '%', 'audio'],
@@ -32,6 +33,7 @@ class CheckInSettings
         'signup_requires_approval' => ['checkin.signup.requires_approval', 'New sign-ups need approval', 'A new volunteer can check in once straight away. After that they need an admin to approve them (Volunteers → Waiting for approval).', 'signup'],
         'self_check_in_enabled' => ['checkin.self_check_in_enabled', 'Let volunteers sign in and check in themselves', 'Volunteers sign in at /me with Google or an email code, using the email on their volunteer record, then check in or out.', 'self'],
         'email_code_sign_in_enabled' => ['checkin.email_code_sign_in_enabled', 'Allow sign-in with email code', 'Besides Google, volunteers can type their email and get a one-time 6-digit code. Works with any email provider. Needs email set up under Settings → Email.', 'self'],
+        'self_edit_enabled' => ['checkin.self_edit.enabled', 'Let volunteers fix their recent check-ins', 'On /me, volunteers can change the ministry and times of their recent check-ins, and add one they forgot to record. Changed and added check-ins are marked on the Check-ins list.', 'self'],
         'kiosk_tones_enabled' => ['checkin.kiosk.audio.tones_enabled', 'Play a tone', 'A short chime after check-in or check-out (a lower one if screening fails).', 'audio'],
         'kiosk_speak_title' => ['checkin.kiosk.audio.speak_title', 'Read the heading out loud', "For example \"Welcome, Ana!\". Uses the kiosk browser's built-in text-to-speech; the voice depends on the device.", 'audio'],
         'kiosk_speak_message' => ['checkin.kiosk.audio.speak_message', 'Read the message out loud', 'For example "You\'re checked in to Food Pantry…", or why screening failed.', 'audio'],
@@ -168,6 +170,10 @@ class CheckInSettings
     public function kioskDoneSeconds(): int { return $this->get('kiosk_done_seconds'); }
 
     public function autoBadgeNumbers(): bool { return $this->enabled('auto_badge_numbers'); }
+
+    public function selfEditEnabled(): bool { return $this->enabled('self_edit_enabled'); }
+
+    public function selfEditDays(): int { return $this->get('self_edit_days'); }
 
     public function badgeNumberStart(): int { return $this->get('badge_number_start'); }
 }

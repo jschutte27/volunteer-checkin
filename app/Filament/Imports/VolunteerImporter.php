@@ -16,6 +16,7 @@ use Filament\Actions\Imports\Models\Import;
  * Matches an existing volunteer by id, then legacy_id, then email, so the same
  * file can be imported again, or used to add emails to existing volunteers.
  * Blank cells never clear existing values. New volunteers count as approved.
+ * The Volunteers list's Export CSV writes this same format, for edit-and-reimport.
  */
 class VolunteerImporter extends Importer
 {
@@ -48,6 +49,21 @@ class VolunteerImporter extends Importer
                     }
                 }),
         ];
+    }
+
+    /**
+     * Our CSV exports put an apostrophe before a value starting with = + - or @ (so a
+     * spreadsheet doesn't run it as a formula, e.g. a phone number "+1 555…"). Take it off again.
+     */
+    public function remapData(): void
+    {
+        parent::remapData();
+
+        foreach ($this->data as $key => $value) {
+            if (is_string($value) && preg_match("/^'[=+\-@\t\r]/", $value)) {
+                $this->data[$key] = substr($value, 1);
+            }
+        }
     }
 
     public function resolveRecord(): Volunteer

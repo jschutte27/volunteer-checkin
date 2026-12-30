@@ -72,12 +72,13 @@ class CheckInSettingsPage extends Page
             ->merge(collect(CheckInSettings::TOGGLES)->filter(fn ($f) => $f[3] === $name)->keys());
         $audioKeys = $section('audio');
         $badgeKeys = $section('badges');
+        $selfKeys = $section('self');
 
         return $schema
             ->statePath('data')
             ->components([
                 Section::make('Check-in and kiosks')->columnSpanFull()->columns(2)
-                    ->schema($numbers->except([...$audioKeys, ...$badgeKeys])->values()->all()),
+                    ->schema($numbers->except([...$audioKeys, ...$badgeKeys, ...$selfKeys])->values()->all()),
                 Section::make('Badges')->columnSpanFull()->columns(2)
                     ->schema([
                         ...$toggles->only($badgeKeys->all())->values()->all(),
@@ -88,7 +89,10 @@ class CheckInSettingsPage extends Page
                     ->schema($toggles->only(['kiosk_signup_enabled', 'signup_requires_approval'])->values()->all()),
                 Section::make('Volunteer sign-in')->columnSpanFull()
                     ->description('Volunteers open '.url('/me').', sign in with Google or an email code, and check in or out. Their volunteer record must have that email address.')
-                    ->schema($toggles->only(['self_check_in_enabled', 'email_code_sign_in_enabled'])->values()->all()),
+                    ->schema([
+                        ...$toggles->only($selfKeys->all())->values()->all(),
+                        ...$numbers->only($selfKeys->all())->values()->all(),
+                    ]),
                 Section::make('Messages')->columnSpanFull()->columns(2)
                     ->description('Shown on the kiosk and on /me after checking in or out, and read out loud when that is on. You can use '
                         .implode(', ', CheckInSettings::PLACEHOLDERS).'. A pending sign-up still gets a note that a staff member will confirm their registration.')

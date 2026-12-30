@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Kiosks\Pages;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Resources\Kiosks\KioskResource;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
@@ -9,6 +10,8 @@ use Illuminate\Support\HtmlString;
 
 class ListKiosks extends ListRecords
 {
+    use RemembersRowsPerPage;
+
     protected static string $resource = KioskResource::class;
 
     protected function getHeaderActions(): array
