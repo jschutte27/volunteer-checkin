@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Volunteer import also matches existing volunteers by badge code (after `id` and `legacy_id`, before email), so a spreadsheet keyed by badge number updates those volunteers instead of failing as duplicates.
+
 ## 0.5.0
 
 - Admin tables offer 100 rows per page, and each table remembers the rows per page you picked, on your account (it used to reset when you signed out).

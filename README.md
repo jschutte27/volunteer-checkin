@@ -122,7 +122,7 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | File | Columns | Matched to existing records by |
 |---|---|---|
 | Ministries | `name` (required), `category`, `active`, `legacy_id` | `legacy_id`, then name |
-| Volunteers | `first_name`, `last_name` (required for new), `email`, `cell_phone`, `home_phone`, `emergency_contact_name`, `emergency_contact_phone`, `badge_code`, `comment`, `active`, `remote_login`, `default_ministry` (name), `legacy_id`, `id` | `id`, then `legacy_id`, then email |
+| Volunteers | `first_name`, `last_name` (required for new), `email`, `cell_phone`, `home_phone`, `emergency_contact_name`, `emergency_contact_phone`, `badge_code`, `comment`, `active`, `remote_login`, `default_ministry` (name), `legacy_id`, `id` | `id`, then `legacy_id`, then `badge_code`, then email |
 | Check-ins | `checked_in_at` (required), `checked_out_at`, `volunteer_legacy_id` or `volunteer_email`, `ministry` (name), `auto_checkout` (1/0), `comment`, `legacy_id` | `legacy_id` |
 
 - Re-importing the same file updates records instead of duplicating them. Blank cells never clear existing values, so a file with just `legacy_id` and `email` adds emails to existing volunteers.

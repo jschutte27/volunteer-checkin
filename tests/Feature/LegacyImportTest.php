@@ -149,6 +149,30 @@ class LegacyImportTest extends TestCase
         $this->assertSame('Babbage', $bob->fresh()->last_name);
     }
 
+    public function test_volunteers_are_matched_by_badge_code(): void
+    {
+        $ada = Volunteer::factory()->create(['first_name' => 'Ada', 'badge_code' => '1234', 'email' => null, 'legacy_id' => null]);
+        $map = ['badge_code' => 'badge_code', 'cell_phone' => 'cell_phone', 'first_name' => 'first_name', 'last_name' => 'last_name'];
+
+        // No id, legacy id or email: the badge number finds Ada.
+        VolunteerImporter::test($map)->import(['badge_code' => ' 1234 ', 'cell_phone' => '555-0199', 'first_name' => 'Ada', 'last_name' => 'Byron'])
+            ->assertImported();
+        $this->assertSame(1, Volunteer::count());
+        $this->assertSame(['555-0199', 'Byron', '1234'], [$ada->fresh()->cell_phone, $ada->fresh()->last_name, $ada->fresh()->badge_code]);
+
+        // An unknown badge number is a new volunteer with that badge.
+        VolunteerImporter::test($map)->import(['badge_code' => '7777', 'cell_phone' => '', 'first_name' => 'Bob', 'last_name' => 'New'])
+            ->assertImported();
+        $this->assertSame('Bob', Volunteer::where('badge_code', '7777')->value('first_name'));
+
+        // The legacy id still wins over the badge code.
+        $old = Volunteer::factory()->create(['legacy_id' => 42, 'badge_code' => '42']);
+        VolunteerImporter::test(['legacy_id' => 'legacy_id', 'badge_code' => 'badge_code', 'comment' => 'comment'])
+            ->import(['legacy_id' => 42, 'badge_code' => '42', 'comment' => 'Matched'])->assertImported();
+        $this->assertSame('Matched', $old->fresh()->comment);
+        $this->assertSame(3, Volunteer::count());
+    }
+
     public function test_new_volunteer_needs_a_name(): void
     {
         $import = $this->importVolunteer(['legacy_id' => 102, 'first_name' => '']);
