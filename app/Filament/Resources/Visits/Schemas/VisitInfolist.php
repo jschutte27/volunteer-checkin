@@ -18,8 +18,12 @@ class VisitInfolist
                     TextEntry::make('volunteer.full_name')->label('Volunteer'),
                     TextEntry::make('ministry.name')->label('Ministry')->placeholder('-'),
                     TextEntry::make('kiosk.name')->label('Kiosk')->placeholder('Admin entry'),
-                    TextEntry::make('checked_in_at')->dateTime(),
-                    TextEntry::make('checked_out_at')->dateTime()->placeholder('Still here'),
+                    TextEntry::make('checked_in_at')->dateTime()
+                        ->formatStateUsing(fn ($record) => $record->hours_only ? $record->checked_in_at->format('M j, Y') : $record->checked_in_at->format('M j, Y g:i A')),
+                    TextEntry::make('checked_out_at')->dateTime()->placeholder('Still here')
+                        ->formatStateUsing(fn ($record) => $record->hours_only
+                            ? 'Hours only: '.number_format($record->duration_minutes / 60, 2).' hours, no times given'
+                            : $record->checked_out_at?->format('M j, Y g:i A')),
                     TextEntry::make('check_in_method')->label('Checked in via')->placeholder('-')
                         ->formatStateUsing(fn (?string $state) => \App\Models\Visit::checkInMethods()[$state] ?? $state),
                     TextEntry::make('checkout_method')->label('Checked out by')->placeholder('-'),

@@ -39,6 +39,11 @@ class VolunteerScreen extends Component
 
     public ?string $editEnd = null;
 
+    /** 'times' (arrived / left) or 'hours' (just a number of hours). */
+    public string $editMode = 'times';
+
+    public ?string $editHours = null;
+
     public ?string $notice = null;
 
     public function boot(): void
@@ -161,6 +166,11 @@ class VolunteerScreen extends Component
         $this->editDate = $visit->checked_in_at->timezone($tz)->format('Y-m-d');
         $this->editStart = $visit->checked_in_at->timezone($tz)->format('H:i');
         $this->editEnd = $visit->checked_out_at?->timezone($tz)->format('H:i');
+        $this->editMode = $visit->hours_only ? 'hours' : 'times';
+        $this->editHours = $visit->hours_only ? rtrim(rtrim(number_format($visit->duration_minutes / 60, 2, '.', ''), '0'), '.') : null;
+        if ($visit->hours_only) {
+            $this->editStart = $this->editEnd = null;
+        }
         $this->resetErrorBag();
         $this->notice = null;
         $this->step = 'edit';
@@ -177,6 +187,8 @@ class VolunteerScreen extends Component
         $this->editDate = now()->format('Y-m-d');
         $this->editStart = null;
         $this->editEnd = null;
+        $this->editMode = 'times';
+        $this->editHours = null;
         $this->resetErrorBag();
         $this->notice = null;
         $this->step = 'edit';
@@ -189,7 +201,10 @@ class VolunteerScreen extends Component
         }
 
         $visit = $this->editVisitId ? Visit::find($this->editVisitId) : null;
-        $service->save($this->volunteer, $visit, $this->editMinistryId, $this->editDate, $this->editStart, $this->editEnd);
+        $hoursOnly = $this->editMode === 'hours';
+        $service->save($this->volunteer, $visit, $this->editMinistryId, $this->editDate,
+            $hoursOnly ? null : $this->editStart, $hoursOnly ? null : $this->editEnd,
+            $hoursOnly ? (string) $this->editHours : null);
 
         $this->notice = $visit ? 'Check-in updated.' : 'Check-in added.';
         $this->home($this->volunteer);

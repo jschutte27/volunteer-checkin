@@ -30,8 +30,10 @@ class VisitsRelationManager extends RelationManager
             ->defaultSort('checked_in_at', 'desc')
             ->modifyQueryUsing(fn ($query) => $query->with('ministry'))
             ->columns([
-                TextColumn::make('checked_in_at')->label('Checked in')->dateTime('D, M j, Y g:i A')->sortable(),
-                TextColumn::make('checked_out_at')->label('Checked out')->dateTime('g:i A')->placeholder('Here now'),
+                TextColumn::make('checked_in_at')->label('Checked in')->dateTime('D, M j, Y g:i A')->sortable()
+                    ->formatStateUsing(fn ($record) => $record->checked_in_at->format($record->hours_only ? 'D, M j, Y' : 'D, M j, Y g:i A')),
+                TextColumn::make('checked_out_at')->label('Checked out')->dateTime('g:i A')->placeholder('Here now')
+                    ->formatStateUsing(fn ($record) => $record->hours_only ? 'Hours only' : $record->checked_out_at?->format('g:i A')),
                 TextColumn::make('duration_minutes')->label('Hours')->sortable()
                     ->formatStateUsing(fn ($state) => $state === null ? null : number_format($state / 60, 2))
                     ->placeholder('-'),

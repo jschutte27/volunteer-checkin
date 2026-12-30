@@ -6,6 +6,7 @@ use App\Models\Visit;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 
 class VisitForm
@@ -27,6 +28,10 @@ class VisitForm
                     ->required(),
                 DateTimePicker::make('checked_in_at')->required()->default(now())->seconds(false),
                 DateTimePicker::make('checked_out_at')->seconds(false)->after('checked_in_at'),
+                Toggle::make('hours_only')
+                    ->label('Hours only')
+                    ->helperText('Entered as a number of hours, without real times: stored from midnight that day. Turn off after entering real times.')
+                    ->inline(false),
                 Select::make('checkout_method')
                     ->options(Visit::checkoutMethods())
                     ->default(Visit::CHECKOUT_ADMIN),

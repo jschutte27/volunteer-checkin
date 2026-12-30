@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'volunteer_id', 'ministry_id', 'kiosk_id', 'check_in_method', 'checked_in_at', 'checked_out_at', 'duration_minutes',
-    'checkout_method', 'passed_screening', 'comment', 'legacy_id', 'volunteer_edited_at',
+    'checkout_method', 'passed_screening', 'comment', 'legacy_id', 'volunteer_edited_at', 'hours_only',
 ])]
 class Visit extends Model
 {
@@ -75,6 +75,7 @@ class Visit extends Model
             'checked_in_at' => 'datetime',
             'checked_out_at' => 'datetime',
             'volunteer_edited_at' => 'datetime',
+            'hours_only' => 'boolean',
             'passed_screening' => 'boolean',
             'duration_minutes' => 'integer',
         ];
