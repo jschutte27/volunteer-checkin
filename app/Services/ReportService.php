@@ -158,7 +158,7 @@ class ReportService
     public function visitsCsv(ReportPeriod $period): StreamedResponse
     {
         $query = Visit::query()
-            ->with(['volunteer', 'ministry', 'kiosk'])
+            ->with(['volunteer', 'ministry', 'kiosk', 'checkoutKiosk'])
             ->whereBetween('checked_in_at', [$period->start, $period->end])
             ->when($period->ministryIds, fn ($q, $ids) => $q->whereIn('ministry_id', $ids))
             ->orderBy('checked_in_at');
@@ -173,7 +173,7 @@ class ReportService
                     $v->ministry?->name, $v->checked_in_at?->format('Y-m-d H:i'), $v->checked_out_at?->format('Y-m-d H:i'),
                     $v->duration_minutes !== null ? round($v->duration_minutes / 60, 2) : null,
                     $v->hours_only ? 'Yes' : 'No',
-                    $v->check_in_method, $v->checkout_method, $v->passed_screening ? 'Yes' : 'No', $v->kiosk?->name, $v->comment,
+                    $v->checkInLabel(), $v->checkOutLabel(), $v->passed_screening ? 'Yes' : 'No', $v->kiosk?->name, $v->comment,
                 ];
             }
         });

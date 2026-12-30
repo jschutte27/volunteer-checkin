@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'volunteer_id', 'ministry_id', 'kiosk_id', 'check_in_method', 'checked_in_at', 'checked_out_at', 'duration_minutes',
+    'volunteer_id', 'ministry_id', 'kiosk_id', 'checkout_kiosk_id', 'check_in_method', 'checked_in_at', 'checked_out_at', 'duration_minutes',
     'checkout_method', 'passed_screening', 'comment', 'legacy_id', 'volunteer_edited_at', 'hours_only',
 ])]
 class Visit extends Model
@@ -91,9 +91,39 @@ class Visit extends Model
         return $this->belongsTo(Ministry::class);
     }
 
+    /** The kiosk used to check in. */
     public function kiosk(): BelongsTo
     {
         return $this->belongsTo(Kiosk::class);
+    }
+
+    /** The kiosk used to check out (can differ from the check-in kiosk). */
+    public function checkoutKiosk(): BelongsTo
+    {
+        return $this->belongsTo(Kiosk::class, 'checkout_kiosk_id');
+    }
+
+    /** How they checked in, e.g. "Kiosk - Front desk" or "Self". */
+    public function checkInLabel(): ?string
+    {
+        return self::methodLabel($this->check_in_method, self::checkInMethods(), self::CHECKIN_KIOSK, $this->kiosk);
+    }
+
+    /** How they checked out, e.g. "Kiosk - Front desk" or "Auto". */
+    public function checkOutLabel(): ?string
+    {
+        return self::methodLabel($this->checkout_method, self::checkoutMethods(), self::CHECKOUT_KIOSK, $this->checkoutKiosk);
+    }
+
+    private static function methodLabel(?string $method, array $labels, string $kioskMethod, ?Kiosk $kiosk): ?string
+    {
+        if ($method === null) {
+            return null;
+        }
+        $label = $labels[$method] ?? $method;
+
+        // Older check-outs (and deleted kiosks) have no kiosk recorded: just "Kiosk".
+        return $method === $kioskMethod && $kiosk ? "{$label} - {$kiosk->name}" : $label;
     }
 
     public function answers(): HasMany

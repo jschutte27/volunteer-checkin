@@ -28,7 +28,7 @@ class VisitsRelationManager extends RelationManager
     {
         return $table
             ->defaultSort('checked_in_at', 'desc')
-            ->modifyQueryUsing(fn ($query) => $query->with('ministry'))
+            ->modifyQueryUsing(fn ($query) => $query->with(['ministry', 'kiosk', 'checkoutKiosk']))
             ->columns([
                 TextColumn::make('checked_in_at')->label('Checked in')->dateTime('D, M j, Y g:i A')->sortable()
                     ->formatStateUsing(fn ($record) => $record->checked_in_at->format($record->hours_only ? 'D, M j, Y' : 'D, M j, Y g:i A')),
@@ -39,8 +39,9 @@ class VisitsRelationManager extends RelationManager
                     ->placeholder('-'),
                 TextColumn::make('ministry.name')->label('Ministry')->placeholder('-'),
                 TextColumn::make('check_in_method')->label('In via')->badge()->placeholder('-')
-                    ->formatStateUsing(fn (?string $state) => \App\Models\Visit::checkInMethods()[$state] ?? $state),
-                TextColumn::make('checkout_method')->label('Out by')->badge()->placeholder('-'),
+                    ->formatStateUsing(fn ($record) => $record->checkInLabel()),
+                TextColumn::make('checkout_method')->label('Out by')->badge()->placeholder('-')
+                    ->formatStateUsing(fn ($record) => $record->checkOutLabel()),
                 IconColumn::make('passed_screening')->label('Screening')->boolean(),
             ])
             ->recordUrl(fn (Visit $record) => VisitResource::getUrl('view', ['record' => $record]));
