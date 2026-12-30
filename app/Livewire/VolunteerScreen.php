@@ -224,18 +224,25 @@ class VolunteerScreen extends Component
     }
 
     #[Computed]
-    public function hoursThisYear(): ?string
+    /** @return array<string, string>|null label => hours, e.g. ['This month' => '12.5', ...] */
+    public function hoursSummary(): ?array
     {
         if (! $this->volunteerId) {
             return null;
         }
 
-        $minutes = Visit::countable()
+        $hours = fn ($from, $to) => number_format(Visit::countable()
             ->where('volunteer_id', $this->volunteerId)
-            ->where('checked_in_at', '>=', now()->startOfYear())
-            ->sum('duration_minutes');
+            ->whereBetween('checked_in_at', [$from, $to])
+            ->sum('duration_minutes') / 60, 1);
+        $now = now();
+        $lastMonth = $now->copy()->subMonthNoOverflow();
 
-        return number_format($minutes / 60, 1);
+        return [
+            'This month' => $hours($now->copy()->startOfMonth(), $now->copy()->endOfMonth()),
+            'Last month' => $hours($lastMonth->copy()->startOfMonth(), $lastMonth->copy()->endOfMonth()),
+            'This year' => $hours($now->copy()->startOfYear(), $now->copy()->endOfYear()),
+        ];
     }
 
     protected function checkInKiosk(): ?Kiosk
