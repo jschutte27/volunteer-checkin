@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Widgets\Concerns\CollapsibleReport;
 use App\Filament\Widgets\Concerns\UsesReportPeriod;
 use App\Services\ReportService;
@@ -13,6 +14,7 @@ use Filament\Widgets\TableWidget;
 
 class MinistryTotals extends TableWidget
 {
+    use RemembersRowsPerPage;
     use CollapsibleReport;
     use UsesReportPeriod;
 
@@ -30,7 +32,7 @@ class MinistryTotals extends TableWidget
             ->heading($this->tableHeading())
             ->query(fn () => app(ReportService::class)->ministryTotals($this->period()))
             ->defaultSort('period_minutes', 'desc')
-            ->paginated([10, 25, 50])
+            ->paginated([10, 25, 50, 100])
             ->columns([
                 TextColumn::make('name')->label('Ministry')->sortable()
                     ->description(fn ($record) => $record->category),

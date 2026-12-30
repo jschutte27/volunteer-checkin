@@ -61,11 +61,10 @@
                     </div>
                 @endforeach
 
-                @if (! $selfService || count($this->people ?? []) > 1)
-                    <div class="actions">
-                        <button type="button" class="btn btn-secondary" wire:click="back">Back</button>
-                    </div>
-                @endif
+                {{-- Kiosk: back to the start screen. /me: back to their home screen. --}}
+                <div class="actions">
+                    <button type="button" class="btn btn-secondary" wire:click="back">Back</button>
+                </div>
                 @break
 
             {{-- ===== Questions ===== --}}

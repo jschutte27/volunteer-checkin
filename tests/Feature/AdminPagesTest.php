@@ -457,6 +457,21 @@ class AdminPagesTest extends TestCase
             ->assertSee('<td>Deleted volunteer</td>', false);
     }
 
+    public function test_rows_per_page_offers_100_and_is_remembered_per_admin(): void
+    {
+        Livewire::test(ListVolunteers::class)
+            ->assertSet('tableRecordsPerPage', 10)
+            ->set('tableRecordsPerPage', 100)
+            ->assertSet('tableRecordsPerPage', 100);
+        $this->assertSame(100, auth()->user()->fresh()->tableRowsPerPage(ListVolunteers::class));
+
+        // A new session (signed out and back in) still gets 100; other tables keep their default.
+        session()->flush();
+        Livewire::test(ListVolunteers::class)->assertSet('tableRecordsPerPage', 100);
+        Livewire::test(ListVisits::class)->set('activeTab', 'all')->assertSet('tableRecordsPerPage', 10);
+        Livewire::test(VolunteerTotals::class)->set('tableRecordsPerPage', 100)->assertOk();
+    }
+
     public function test_kiosk_row_action_says_edit(): void
     {
         $kiosk = Kiosk::factory()->create();

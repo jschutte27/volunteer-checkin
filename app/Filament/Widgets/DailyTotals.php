@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Resources\Visits\VisitResource;
 use App\Filament\Widgets\Concerns\CollapsibleReport;
 use App\Filament\Widgets\Concerns\UsesReportPeriod;
@@ -15,6 +16,7 @@ use Filament\Widgets\TableWidget;
 
 class DailyTotals extends TableWidget
 {
+    use RemembersRowsPerPage;
     use CollapsibleReport;
     use UsesReportPeriod;
 
@@ -31,7 +33,7 @@ class DailyTotals extends TableWidget
         return $table
             ->heading($this->tableHeading())
             ->records(fn () => app(ReportService::class)->daily($this->period()))
-            ->paginated([10, 25, 50])
+            ->paginated([10, 25, 50, 100])
             ->columns([
                 TextColumn::make('day')->label('Date')
                     ->formatStateUsing(fn ($state) => CarbonImmutable::parse($state)->format('D, M j, Y')),

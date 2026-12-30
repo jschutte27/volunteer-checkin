@@ -51,7 +51,7 @@ class VolunteerSelfCheckInTest extends TestCase
         $this->fakeGoogle('jane.doe@example.org');
 
         $this->get('/auth/google/callback')->assertRedirect('/me');
-        $this->get('/me')->assertOk()->assertSee('Where are you serving today, Jane?');
+        $this->get('/me')->assertOk()->assertSee(['Hi Jane!', 'not checked in.', 'Check in']);
 
         // A volunteer sign-in is not an admin login.
         $this->assertGuest();
@@ -102,17 +102,26 @@ class VolunteerSelfCheckInTest extends TestCase
         $this->signInAs('jane@example.org');
 
         Livewire::test(VolunteerScreen::class)
+            ->assertSet('step', 'home')
+            ->assertSee('None yet.')
+            ->call('startCheckIn')
             ->assertSet('step', 'ministry')
-            ->assertDontSee('>Back</button>', false)
+            ->call('back')->assertSet('step', 'home') // Back returns to their home screen
+            ->call('startCheckIn')
             ->call('chooseMinistry', $pantry->id)
             ->call('answer', $q->id, true)
             ->call('complete')
             ->assertSee('Welcome, Jane!')
             ->call('startOver')
-            ->assertSet('step', 'checkout')
-            ->assertSee('Food Pantry')
+            ->assertSet('step', 'home')
+            ->assertSee(['checked in to Food Pantry', 'Check out', 'Your recent check-ins'])
+            ->call('startCheckIn')->assertSet('step', 'home') // already here: no second check-in
             ->call('checkOut')
-            ->assertSee('Checked out');
+            ->assertSee('Checked out')
+            ->call('startOver')
+            ->assertSee('not checked in.')
+            ->assertSeeInOrder(['Your recent check-ins', 'Food Pantry'])
+            ->assertDontSee('Change'); // fixing check-ins is off by default
 
         $visit = Visit::sole();
         $this->assertSame($jane->id, $visit->volunteer_id);
@@ -136,7 +145,10 @@ class VolunteerSelfCheckInTest extends TestCase
             ->assertSet('volunteerId', null)
             ->call('selectVolunteer', $kid->id)
             ->assertSet('volunteerId', $kid->id)
-            ->assertSet('step', 'ministry');
+            ->assertSet('step', 'home')
+            ->assertSee('Not Tim?')
+            ->call('switchPerson')
+            ->assertSet('step', 'start');
     }
 
     public function test_deactivated_volunteer_loses_access_immediately(): void

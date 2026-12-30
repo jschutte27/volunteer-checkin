@@ -118,3 +118,16 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 20px 0 8px; }
 .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid #dfe4e8; }
 .link-button { background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* /me home: recent check-ins and the change/add form */
+table.recent { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 1.05rem; }
+table.recent th, table.recent td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #dfe4e8; vertical-align: top; }
+table.recent th { font-weight: 600; color: var(--muted); }
+table.recent .n { text-align: right; white-space: nowrap; }
+.tag { display: inline-block; font-size: .8rem; color: var(--muted); margin-left: 6px; }
+.btn-link { background: none; border: 0; color: var(--primary); font: inherit; font-weight: 600; padding: 4px 0; min-height: 0; cursor: pointer; text-decoration: underline; }
+.notice { background: var(--accent); border-radius: 8px; padding: 10px 14px; }
+.edit-form label { display: block; font-weight: 600; margin-top: 16px; }
+.edit-form .search-small { margin-top: 6px; width: 100%; }
+.edit-form .error { display: block; font-weight: 400; }
+.edit-times { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

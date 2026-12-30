@@ -34,7 +34,22 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'notify_signups' => 'boolean',
+            'preferences' => 'array',
         ];
+    }
+
+    /** Rows per page this admin last picked for a table (keyed by the table's page or widget class). */
+    public function tableRowsPerPage(string $table): int|string|null
+    {
+        return $this->preferences['table_rows'][$table] ?? null;
+    }
+
+    public function setTableRowsPerPage(string $table, int|string|null $rows): void
+    {
+        $preferences = $this->preferences ?? [];
+        $preferences['table_rows'][$table] = $rows;
+        // forceFill + saveQuietly: only this column, and no "last login" style side effects.
+        $this->forceFill(['preferences' => $preferences])->saveQuietly();
     }
 
     protected function email(): \Illuminate\Database\Eloquent\Casts\Attribute

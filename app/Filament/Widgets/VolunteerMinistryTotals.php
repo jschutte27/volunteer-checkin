@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RemembersRowsPerPage;
 use App\Filament\Resources\Volunteers\VolunteerResource;
 use App\Filament\Widgets\Concerns\CollapsibleReport;
 use App\Filament\Widgets\Concerns\UsesReportPeriod;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 /** Hours for each volunteer in each ministry they served in during the period. */
 class VolunteerMinistryTotals extends TableWidget
 {
+    use RemembersRowsPerPage;
     use CollapsibleReport;
     use UsesReportPeriod;
 

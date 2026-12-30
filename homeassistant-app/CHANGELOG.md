@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Admin tables offer 100 rows per page, and each table remembers the rows per page you picked, on your account (it used to reset when you signed out).
+- `/me` now opens on a home screen: a **Check in** or **Check out** button, and your recent check-ins with times and hours.
+- New setting **Let volunteers fix their recent check-ins** (Check-in settings → Volunteer sign-in, off by default) with **Volunteers can fix check-ins from the last** (7 days). Volunteers can change the ministry and times of a recent finished check-in, or add one they forgot. Times are checked: no overlaps, not in the future, and no longer than the auto check-out limit. Check-ins stopped by screening can't be changed. The Check-ins list has a **Changed by volunteer** column and filter, and added ones show "Added by volunteer" under In via.
+- **Export CSV** on the Volunteers list: downloads the volunteers shown (tab, filters and search) in the import format, so you can edit the file and import it to update them.
+
 ## 0.4.9
 
 - Volunteers list: "Approve selected" only shows when someone is waiting for approval.

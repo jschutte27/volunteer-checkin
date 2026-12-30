@@ -4,7 +4,7 @@ A web replacement for the Love INC Volunteer Check-In desktop app (VB.NET + SQL 
 
 - **Kiosk** (`/kiosk`): volunteers scan a badge or type their name, choose the ministry they're serving in, answer any screening questions, and check in. The same flow checks them out.
 - **Kiosk sign-up:** new volunteers tap "New here? Sign up" on the kiosk, enter their name (plus optional email and phone) and check in straight away. With "New sign-ups need approval" on, they can check in once; after that an admin must approve them (Volunteers shows a "waiting for approval" count). Both options are under Check-in settings.
-- **Volunteer self check-in** (`/me`): volunteers sign in with Google or an email code, using the email on their volunteer record, and check in or out. Several volunteers can share one email (a family); they pick who is checking in. Each volunteer needs **Allow remote sign-in** switched on in their record (off by default; the kiosk works either way), and the whole feature can be turned off under Check-in settings.
+- **Volunteer self check-in** (`/me`): volunteers sign in with Google or an email code, using the email on their volunteer record, and see a home screen with a **Check in** or **Check out** button and their recent check-ins. With **Let volunteers fix their recent check-ins** on (off by default), they can also change the ministry and times of a recent check-in, or add one they forgot; those are marked on the Check-ins list (**Changed by volunteer** column and filter). Several volunteers can share one email (a family); they pick who is checking in. Each volunteer needs **Allow remote sign-in** switched on in their record (off by default; the kiosk works either way), and the whole feature can be turned off under Check-in settings.
 - **Admin** (`/admin`): Who is here, check-in history, volunteers, ministries, screening questions, the kiosk announcement, and paired kiosks. Sign-in is Google only, limited to an allow-list.
 - **Kiosk pairing:** a new kiosk shows a QR code. An admin scans it on a phone, signs in, types the 6-character code shown on the kiosk and approves the device. The kiosk then gets a long-lived device cookie that only works for the kiosk screens, and admins can revoke it.
 
@@ -99,6 +99,8 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 | Read the message out loud | `KIOSK_SPEAK_MESSAGE` (true) | Speaks the message below the heading. `KIOSK_SPEECH_ENABLED=false` (older) turns both off |
 | Volume | `KIOSK_AUDIO_VOLUME` (80) | Percent, for tones and speech |
 | Speaking speed | `KIOSK_SPEECH_RATE` (100) | Percent of normal speed |
+| Let volunteers fix their recent check-ins | `CHECKIN_SELF_EDIT_ENABLED` (false) | On `/me`, volunteers can change their recent finished check-ins and add forgotten ones (no overlaps, not in the future, no longer than the auto check-out limit) |
+| Volunteers can fix check-ins from the last | `CHECKIN_SELF_EDIT_DAYS` (7) | How far back, counting today |
 | Allow sign-in with email code | `CHECKIN_EMAIL_CODE_SIGN_IN_ENABLED` (true) | Volunteers can sign in at `/me` with a 6-digit code emailed to them (expires in 10 minutes, single use, 5 tries, rate limited) |
 
 **Environment only** (security- or deployment-related):
@@ -114,6 +116,8 @@ The repo is also a Home Assistant app (add-on) repository. In Home Assistant go 
 ## Importing data
 
 **Ministries**, **Volunteers** and **Check-ins** each have an **Import CSV** button. Filament matches CSV columns to fields by header name, and you can change the mapping before importing. Imports run in the background; the bell menu reports when one finishes, with a download of any rows that failed and why. Import in that order: check-ins refer to volunteers and ministries.
+
+**Volunteers → Export CSV** downloads the volunteers the list is showing (current tab, filters and search) in the import format. Edit it in a spreadsheet and import it again to update those volunteers: rows are matched by `id`. Blank cells don't clear values, and spreadsheets may drop leading zeros from badge codes, so check those before importing.
 
 | File | Columns | Matched to existing records by |
 |---|---|---|
