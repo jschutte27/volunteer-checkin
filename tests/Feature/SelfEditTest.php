@@ -51,7 +51,7 @@ class SelfEditTest extends TestCase
         $visit = $this->visit('2026-12-14 09:00', 600); // auto check-out wrote 10 hours
 
         Livewire::test(VolunteerScreen::class)
-            ->assertSee(['Your recent check-ins', 'Mon, Dec 14', '10.0', 'auto check-out', 'Change', 'Add a check-in I forgot'])
+            ->assertSee(['Your recent check-ins', 'Mon, Dec 14', '10.0', 'auto check-out', 'Change', 'Manually Add Time'])
             ->call('editVisit', $visit->id)
             ->assertSet('step', 'edit')
             ->assertSet('editDate', '2026-12-14')
@@ -175,6 +175,23 @@ class SelfEditTest extends TestCase
             ->assertSee('Hours only: 2.50 hours, no times given');
     }
 
+    public function test_hours_this_month_last_month_and_this_year(): void
+    {
+        $this->visit('2026-12-14 09:00', 90);   // this month
+        $this->visit('2026-11-20 09:00', 120);  // last month
+        $this->visit('2026-02-02 09:00', 60);   // earlier this year
+        $this->visit('2025-12-30 09:00', 600);  // last year: not counted
+
+        Livewire::test(VolunteerScreen::class)
+            ->assertSeeInOrder(['Check in', 'or', 'Manually Add Time', 'Your recent check-ins', 'Your hours',
+                'This month', '1.5', 'Last month', '2.0', 'This year', '4.5']);
+
+        // In January, "last month" is December of the year before.
+        $this->travelTo(CarbonImmutable::parse('2027-01-05 10:00'));
+        Livewire::test(VolunteerScreen::class)
+            ->assertSeeInOrder(['This month', '0.0', 'Last month', '1.5', 'This year', '0.0']);
+    }
+
     public function test_times_are_checked(): void
     {
         $this->visit('2026-12-14 09:00', 120); // 9:00-11:00
@@ -225,7 +242,7 @@ class SelfEditTest extends TestCase
         app(CheckInSettings::class)->setEnabled('self_edit_enabled', false);
 
         Livewire::test(VolunteerScreen::class)
-            ->assertDontSee('Add a check-in I forgot')
+            ->assertDontSee('Manually Add Time')
             ->assertDontSee('>Change</button>', false)
             ->call('editVisit', $visit->id)->assertSet('step', 'home')
             ->call('addVisit')->assertSet('step', 'home');

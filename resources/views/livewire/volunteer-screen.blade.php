@@ -39,11 +39,19 @@
                     </p>
                     <div class="actions">
                         <button type="button" class="btn btn-primary btn-lg" wire:click="checkOut">Check out</button>
+                        @if ($this->selfEditEnabled)
+                            <span class="actions-or">or</span>
+                            <button type="button" class="btn btn-secondary btn-lg" wire:click="addVisit">Manually Add Time</button>
+                        @endif
                     </div>
                 @else
                     <p class="lead">You're not checked in.</p>
                     <div class="actions">
                         <button type="button" class="btn btn-primary btn-lg" wire:click="startCheckIn">Check in</button>
+                        @if ($this->selfEditEnabled)
+                            <span class="actions-or">or</span>
+                            <button type="button" class="btn btn-secondary btn-lg" wire:click="addVisit">Manually Add Time</button>
+                        @endif
                     </div>
                 @endif
 
@@ -82,14 +90,11 @@
                     </table>
                 @endif
 
-                <div class="actions">
-                    @if ($this->selfEditEnabled)
-                        <button type="button" class="btn btn-secondary" wire:click="addVisit">Add a check-in I forgot</button>
-                    @endif
-                    @if ($this->people->count() > 1)
+                @if ($this->people->count() > 1)
+                    <div class="actions">
                         <button type="button" class="btn btn-secondary" wire:click="switchPerson">Not {{ $this->volunteer?->first_name }}?</button>
-                    @endif
-                </div>
+                    </div>
+                @endif
                 @break
 
             {{-- ===== Change or add a check-in (self-edit setting) ===== --}}
@@ -144,8 +149,15 @@
                 @include('livewire.partials.check-in-steps', ['selfService' => true])
         @endswitch
 
-        @if ($this->hoursThisYear !== null && ! in_array($step, ['done', 'edit'], true))
-            <p class="hint self-service-stats">Your hours this year: <strong>{{ $this->hoursThisYear }}</strong></p>
+        @if (($summary = $this->hoursSummary) !== null && ! in_array($step, ['done', 'edit'], true))
+            <div class="self-service-stats">
+                <h2 class="section-title">Your hours</h2>
+                <dl class="hours-summary">
+                    @foreach ($summary as $label => $hours)
+                        <div><dt>{{ $label }}</dt><dd>{{ $hours }}</dd></div>
+                    @endforeach
+                </dl>
+            </div>
         @endif
     </main>
 

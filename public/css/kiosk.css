@@ -135,3 +135,8 @@ table.recent .n { text-align: right; white-space: nowrap; }
 .edit-mode legend { font-weight: 600; padding: 0; }
 .edit-mode label { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; margin: 8px 24px 0 0; }
 .edit-mode input { width: 22px; height: 22px; }
+.hours-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 0; }
+.hours-summary div { background: var(--accent); border-radius: 10px; padding: 10px 12px; }
+.hours-summary dt { color: var(--muted); font-size: .95rem; }
+.hours-summary dd { margin: 2px 0 0; font-size: 1.6rem; font-weight: 700; }
+.actions-or { align-self: center; color: var(--muted); font-size: 1.1rem; }
