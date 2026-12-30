@@ -13,6 +13,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Actions\EditAction;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Filament\Actions\ViewAction;
@@ -80,12 +81,13 @@ class VolunteersTable
                 BulkAction::make('approveSelected')
                     ->label('Approve selected')
                     ->icon(Heroicon::OutlinedCheckBadge)
+                    ->visible(fn () => Volunteer::pendingApproval()->exists())
                     ->requiresConfirmation()
                     ->action(fn (Collection $records) => $records->filter->isPendingApproval()
                         ->each(fn (Volunteer $v) => $v->approve(auth()->user())))
                     ->deselectRecordsAfterCompletion(),
                 BulkActionGroup::make([
-                    self::setField('setRemoteLogin', 'Set remote sign-in', Heroicon::OutlinedDevicePhoneMobile,
+                    self::setField('setRemoteLogin', 'Set remote sign-in on or off', Heroicon::OutlinedDevicePhoneMobile,
                         Toggle::make('remote_login')->label('Allow remote sign-in')->default(true)
                             ->helperText('Off also signs them out of their own devices. The kiosk works either way.')),
                     self::setField('setDefaultMinistry', 'Set default ministry', Heroicon::OutlinedRectangleStack,
@@ -93,7 +95,7 @@ class VolunteersTable
                             ->options(fn () => Ministry::active()->ordered()->pluck('name', 'id'))
                             ->searchable()
                             ->placeholder('None (clear it)')),
-                    self::setField('setActive', 'Set active', Heroicon::OutlinedCheckCircle,
+                    self::setField('setActive', 'Set active or inactive', Heroicon::OutlinedCheckCircle,
                         Toggle::make('active')->default(true)
                             ->helperText('Inactive volunteers can\'t check in and are hidden from the list by default. Their hours stay in reports.')),
                     DeleteBulkAction::make()
@@ -109,7 +111,8 @@ class VolunteersTable
                                 ? 'They have no check-ins.'
                                 : "Their {$count} check-ins ({$hours} hours) are kept under \"".Volunteer::DELETED_NAME.'", so the hours stay in reports, but no longer show who served.';
                         }),
-                ])->label('Bulk edit')->button(),
+                ])->label('Bulk edit')->button()
+                    ->dropdownWidth(Width::ExtraSmall), // wide enough for "Set remote sign-in on or off" on one line
             ]);
     }
 
