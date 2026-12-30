@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.8
+
+- Bulk edit on the Volunteers list: tick volunteers, then **Bulk edit** to set remote sign-in, the default ministry (or clear it), or active/inactive for all of them, or to delete them.
+- Deleting a volunteer (bulk or from their page) no longer deletes their check-ins: they move to a single **Deleted volunteer** record, so the hours stay in reports and totals. That record is created the first time it's needed. It's inactive, can't check in, and can't be deleted or bulk-edited.
+
 ## 0.4.7
 
 - New report **Hours by volunteer and ministry**: one row per volunteer per ministry, with hours, visits and last visit. It follows the Reports page's period and ministry filters, can be searched and sorted, and downloads as CSV.

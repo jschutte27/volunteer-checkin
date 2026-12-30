@@ -93,7 +93,7 @@
                 <tbody>
                 @foreach ($volunteers as $v)
                     <tr>
-                        <td>{{ $v->last_name }}, {{ $v->first_name }}</td>
+                        <td>{{ P::name($v) }}</td>
                         <td class="n">{{ P::hours((int) $v->period_minutes) }}</td>
                         <td class="n">{{ (int) $v->period_visits }}</td>
                         <td class="n">{{ (int) $v->period_days }}</td>
@@ -121,7 +121,7 @@
                 <tbody>
                 @foreach ($volunteerMinistries as $r)
                     <tr>
-                        <td>{{ $r->last_name }}, {{ $r->first_name }}</td>
+                        <td>{{ P::name($r) }}</td>
                         <td>{{ $r->ministry_name }}</td>
                         <td class="n">{{ P::hours((int) $r->period_minutes) }}</td>
                         <td class="n">{{ (int) $r->period_visits }}</td>

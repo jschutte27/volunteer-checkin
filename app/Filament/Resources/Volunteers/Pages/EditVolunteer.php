@@ -15,7 +15,11 @@ class EditVolunteer extends EditRecord
     {
         return [
             ViewAction::make(),
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->hidden(fn () => $this->record->placeholder)
+                ->modalDescription(fn () => $this->record->visits()->exists()
+                    ? 'Their check-ins are kept under "'.\App\Models\Volunteer::DELETED_NAME.'", so the hours stay in reports, but no longer show who served.'
+                    : 'They have no check-ins.'),
         ];
     }
 }
