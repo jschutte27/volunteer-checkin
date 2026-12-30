@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.9
+
+- Volunteers list: "Approve selected" only shows when someone is waiting for approval.
+- Clearer bulk edit labels: "Set remote sign-in on or off" and "Set active or inactive", in a wider menu so they fit on one line.
+
 ## 0.4.8
 
 - Bulk edit on the Volunteers list: tick volunteers, then **Bulk edit** to set remote sign-in, the default ministry (or clear it), or active/inactive for all of them, or to delete them.

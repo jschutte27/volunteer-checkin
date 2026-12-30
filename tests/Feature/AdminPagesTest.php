@@ -394,6 +394,13 @@ class AdminPagesTest extends TestCase
 
         $list = fn () => Livewire::test(ListVolunteers::class);
 
+        // Nobody is waiting for approval, so "Approve selected" is hidden.
+        $list()->assertTableBulkActionHidden('approveSelected')
+            ->assertSee(['Set remote sign-in on or off', 'Set active or inactive']);
+        $a->forceFill(['approved_at' => null])->save();
+        $list()->assertTableBulkActionVisible('approveSelected');
+        $a->approve();
+
         $list()->callTableBulkAction('setRemoteLogin', [$a, $b], ['remote_login' => true])->assertNotified('Updated 2 volunteers');
         $list()->callTableBulkAction('setDefaultMinistry', [$a, $b], ['default_ministry_id' => $pantry->id]);
         $list()->callTableBulkAction('setActive', [$a, $b], ['active' => false]);
