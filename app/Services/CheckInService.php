@@ -179,13 +179,13 @@ class CheckInService
             ->get(['id', 'first_name', 'last_name']);
     }
 
-    public function checkOut(Visit $visit, string $method = Visit::CHECKOUT_KIOSK): Visit
+    public function checkOut(Visit $visit, string $method = Visit::CHECKOUT_KIOSK, ?Kiosk $kiosk = null): Visit
     {
         if (! $visit->isOpen()) {
             return $visit;
         }
 
-        return $this->close($visit, $method);
+        return $this->close($visit, $method, $kiosk);
     }
 
     /**
@@ -247,11 +247,12 @@ class CheckInService
         return $ids->map(fn ($id) => $ministries->get($id))->filter()->take($limit)->values();
     }
 
-    private function close(Visit $visit, string $method): Visit
+    private function close(Visit $visit, string $method, ?Kiosk $kiosk = null): Visit
     {
         $visit->forceFill([
             'checked_out_at' => now(),
             'checkout_method' => $method,
+            'checkout_kiosk_id' => $kiosk?->id,
         ])->save();
 
         return $visit;

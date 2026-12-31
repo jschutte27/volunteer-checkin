@@ -25,8 +25,9 @@ class VisitInfolist
                             ? 'Hours only: '.number_format($record->duration_minutes / 60, 2).' hours, no times given'
                             : $record->checked_out_at?->format('M j, Y g:i A')),
                     TextEntry::make('check_in_method')->label('Checked in via')->placeholder('-')
-                        ->formatStateUsing(fn (?string $state) => \App\Models\Visit::checkInMethods()[$state] ?? $state),
-                    TextEntry::make('checkout_method')->label('Checked out by')->placeholder('-'),
+                        ->formatStateUsing(fn ($record) => $record->checkInLabel()),
+                    TextEntry::make('checkout_method')->label('Checked out by')->placeholder('-')
+                        ->formatStateUsing(fn ($record) => $record->checkOutLabel()),
                     IconEntry::make('passed_screening')->boolean(),
                     TextEntry::make('comment')->placeholder('-')->columnSpanFull(),
                 ]),

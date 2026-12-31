@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4
+
+- Check-ins show which kiosk was used: **In via** and **Out by** read e.g. "Kiosk - Front desk" on the Check-ins list, the volunteer's page, the check-in's page and the visits CSV. The kiosk used to check out is now recorded too, since it can differ from the check-in kiosk. Check-outs from before this update just say "Kiosk".
+
 ## 0.5.3
 
 - `/me` shows your hours **this month**, **last month** and **this year**.

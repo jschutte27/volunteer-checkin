@@ -83,7 +83,8 @@ trait CheckInFlow
 
         $ministry = $volunteer->openVisit?->ministry?->name;
         if ($volunteer->openVisit) {
-            $service->checkOut($volunteer->openVisit, $this->checkOutMethod());
+            // checkInKiosk(): the kiosk in use (null on /me), recorded as the check-out kiosk.
+            $service->checkOut($volunteer->openVisit, $this->checkOutMethod(), $this->checkInKiosk());
         }
 
         $messages = app(\App\Support\CheckInSettings::class);

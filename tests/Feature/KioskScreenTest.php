@@ -108,6 +108,34 @@ class KioskScreenTest extends TestCase
             ->assertSet('volunteerId', $vol->id);
     }
 
+    public function test_check_in_and_out_record_which_kiosk(): void
+    {
+        $front = Kiosk::factory()->withToken('front-token')->create(['name' => 'Front desk']);
+        Kiosk::factory()->withToken('back-token')->create(['name' => 'Warehouse']);
+        $pantry = Ministry::factory()->create();
+        Volunteer::factory()->create(['badge_code' => 'K1']);
+        $at = fn (string $token) => Livewire::withCookie(config('checkin.kiosk.cookie'), $token)->test(KioskScreen::class);
+
+        $at('front-token')->call('submitSearch', 'K1')->call('chooseMinistry', $pantry->id);
+        $at('back-token')->call('submitSearch', 'K1')->call('checkOut');
+
+        $visit = Visit::sole();
+        $this->assertSame([$front->id, 'Kiosk - Front desk', 'Kiosk - Warehouse'],
+            [$visit->kiosk_id, $visit->checkInLabel(), $visit->checkOutLabel()]);
+
+        // Admins see it on the Check-ins list and the check-in's page; other methods are unchanged.
+        $this->actingAs(\App\Models\User::factory()->create(['email' => 'admin@example.org']));
+        Livewire::test(\App\Filament\Resources\Visits\Pages\ListVisits::class)->set('activeTab', 'all')
+            ->assertSee(['Kiosk - Front desk', 'Kiosk - Warehouse']);
+        $this->get(\App\Filament\Resources\Visits\VisitResource::getUrl('view', ['record' => $visit]))
+            ->assertSee(['Kiosk - Front desk', 'Kiosk - Warehouse']);
+
+        // A deleted kiosk, or an older check-out with no kiosk recorded, just says "Kiosk".
+        Kiosk::whereKey($front->id)->delete();
+        $this->assertSame('Kiosk', $visit->fresh()->checkInLabel());
+        $this->assertSame('Auto', (new Visit(['checkout_method' => Visit::CHECKOUT_AUTO]))->checkOutLabel());
+    }
+
     public function test_default_ministry_is_listed_first_and_preselected(): void
     {
         [$last, $default] = Ministry::factory()->count(2)->sequence(['name' => 'Bike Shop'], ['name' => 'Food Pantry'])->create();

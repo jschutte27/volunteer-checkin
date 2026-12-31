@@ -30,7 +30,7 @@ class VisitsTable
     {
         return $table
             ->defaultSort('checked_in_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['volunteer', 'ministry', 'kiosk']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['volunteer', 'ministry', 'kiosk', 'checkoutKiosk']))
             ->poll('30s')
             ->columns([
                 TextColumn::make('volunteer.last_name')
@@ -51,9 +51,9 @@ class VisitsTable
                     })
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('duration_minutes', $direction)),
                 TextColumn::make('check_in_method')->label('In via')->badge()->placeholder('-')->toggleable()
-                    ->formatStateUsing(fn (?string $state) => Visit::checkInMethods()[$state] ?? $state),
+                    ->formatStateUsing(fn (Visit $record) => $record->checkInLabel()),
                 TextColumn::make('checkout_method')->label('Out by')->badge()->placeholder('-')->toggleable()
-                    ->formatStateUsing(fn (?string $state) => Visit::checkoutMethods()[$state] ?? $state),
+                    ->formatStateUsing(fn (Visit $record) => $record->checkOutLabel()),
                 IconColumn::make('passed_screening')->label('Screening')->boolean()->toggleable(),
                 TextColumn::make('kiosk.name')->label('Kiosk')->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('volunteer_edited_at')->label('Changed by volunteer')->since()
